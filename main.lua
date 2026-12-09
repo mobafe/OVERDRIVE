@@ -1,3 +1,4 @@
+local camera = require("camera")
 local background
 local blobs = {}
 
@@ -20,8 +21,8 @@ function love.load()
     end
 
     playerSize = blobs[1]:getWidth()
-    playerX = love.graphics.getWidth() / 2
-    playerY = love.graphics.getHeight() / 2
+    playerX = background:getWidth() / 2
+    playerY = background:getHeight() / 2
 end
 
 function love.update(dt)
@@ -75,18 +76,22 @@ function love.update(dt)
         animationTimer = 0
     end
 
-    local width, height = love.graphics.getDimensions()
+    local width = background:getWidth()
+    local height = background:getHeight()
     local edge = playerSize / 2
     playerX = math.max(edge, math.min(width - edge, playerX))
     playerY = math.max(edge, math.min(height - edge, playerY))
+
+    local screenWidth, screenHeight = love.graphics.getDimensions()
+    camera.follow(playerX, playerY, width, height, screenWidth, screenHeight)
 
     -- i tried playerX = playerX + 9999 and blob went to space. big oaopsie.
 end
 
 function love.draw()
-    local width, height = love.graphics.getDimensions()
+    local cameraX, cameraY = camera.getPosition()
     love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.draw(background, 0, 0, 0, width / background:getWidth(), height / background:getHeight())
+    love.graphics.draw(background, -cameraX, -cameraY)
 
     
     local blobNumber = 1
@@ -108,6 +113,6 @@ function love.draw()
 
     -- i crashed out and tried drawing the whole blobs table. table is not blob :(
     -- love.graphics.draw(blobs, playerX, playerY)
-    love.graphics.draw(blob, playerX, playerY, 0, scale * flip, scale, blob:getWidth() / 2, blob:getHeight() / 2)
+    love.graphics.draw(blob, playerX - cameraX, playerY - cameraY, 0, scale * flip, scale, blob:getWidth() / 2, blob:getHeight() / 2)
 
 end
