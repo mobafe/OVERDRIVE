@@ -1,0 +1,23 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Run game in LÖVE",
+            "type": "shell",
+            "command": "if exist \"%ProgramFiles%\\LOVE\\love.exe\" (\"%ProgramFiles%\\LOVE\\love.exe\" \"${workspaceFolder}\") else if exist \"%ProgramFiles(x86)%\\LOVE\\love.exe\" (\"%ProgramFiles(x86)%\\LOVE\\love.exe\" \"${workspaceFolder}\") else (love \"${workspaceFolder}\")",
+            "options": {
+                "shell": {
+                    "executable": "${env:ComSpec}",
+                    "args": ["/d", "/c"]
+                }
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+            // ctrl shift b = blob go zoom. we are being normal-ish. (thank u yt tutoriels)
+            // love "${workspaceFolder}"   // hashed out: cmd was eating my path, rude.
+        }
+    ]
+}
