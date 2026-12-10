@@ -4,6 +4,7 @@ local orbs = require("orbs")
 local orbBar = require("orb_bar")
 local levelDisplay = require("level_display")
 local titleScreen = require("title_screen")
+local events = require("events")
 local blobs = {}
 
 local playerX = 0
@@ -22,6 +23,7 @@ function love.load()
     orbs.load()
     orbBar.load()
     levelDisplay.load()
+    events.load()
     titleScreen.load()
 
     for i = 1, 6 do
@@ -104,6 +106,8 @@ function love.update(dt)
     local height = map.getHeight()
     local screenWidth, screenHeight = love.graphics.getDimensions()
     camera.follow(playerX, playerY, width, height, screenWidth, screenHeight)
+    local cameraX, cameraY = camera.getPosition()
+    events.update(dt, playerX, playerY, playerSize, cameraX, width, height)
 
     -- i tried playerX = playerX + 9999 and blob went to space. big oaopsie.
 end
@@ -142,8 +146,13 @@ function love.draw()
     map.drawOverlay(cameraX, cameraY)
     orbBar.draw()
     levelDisplay.draw()
+    events.draw(cameraX, cameraY)
 end
 
 function love.keypressed(key)
     titleScreen.keypressed(key)
+
+    if titleScreen.hasStarted() and key == "o" then
+        events.rocket()
+    end
 end
