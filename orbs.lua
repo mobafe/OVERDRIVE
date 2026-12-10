@@ -5,8 +5,8 @@ local activeOrbs = {}
 local orbImage
 local popSound
 local orbScale = 0.65
-local spawnTimer = 1
-local spawnInterval = 2.5
+local spawnTimer = 0.5
+local spawnInterval = 0.2
 local orbBrightness = 0.85
 local magnetRange = 140
 local magnetSpeed = 70

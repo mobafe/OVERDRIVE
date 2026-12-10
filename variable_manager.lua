@@ -7,6 +7,11 @@ variables.totalOrbsCollected = 0
 variables.orbsCollectedThisLevel = 0
 -- level goals, the orb homework gets kinda wild after level 4 lol.
 variables.orbsPerLevel = { 50, 100, 200, 250 }
+-- level songs go in this tiny listy thing.
+variables.musicByLevel = {
+    [1] = "assets/Pixelland.mp3",
+    [2] = "assets/Pookatori and Friends.mp3",
+}
 
 function variables.startGame()
     variables.level = 1
@@ -17,11 +22,7 @@ function variables.startGame()
 end
 
 function variables.getMusicForLevel()
-    if variables.level == 2 then
-        return "assets/Pookatori and Friends.mp3"
-    end
-
-    return "assets/Pixelland.mp3"
+    return variables.musicByLevel[variables.level]
 end
 
 function variables.getOrbsNeeded()

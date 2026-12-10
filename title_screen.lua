@@ -4,11 +4,35 @@ local titleScreen = {}
 local splash
 local pressEnter
 local music
-local levelMusic
+local nextMusic
+local currentMusicPath = "assets/Destiny Day.mp3"
 local time = 0
 local started = false
 local fadeTime = 0
 local fadeDuration = 2
+local fadeFromVolume = 1
+
+local function fadeToMusic(path)
+    if not path or path == currentMusicPath then
+        return
+    end
+
+    if nextMusic then
+        music:stop()
+        music = nextMusic
+        nextMusic = nil
+    end
+
+    fadeFromVolume = music:getVolume()
+    nextMusic = love.audio.newSource(path, "stream")
+    nextMusic:setLooping(true)
+    nextMusic:setVolume(0)
+    nextMusic:play()
+    currentMusicPath = path
+    fadeTime = 0
+
+    -- new song gets louder while the old one gets sleepier, easy peasy.
+end
 
 function titleScreen.load()
     splash = love.graphics.newImage("assets/splashscreen.png")
@@ -30,17 +54,20 @@ function titleScreen.update(dt)
         return
     end
 
-    if fadeTime < fadeDuration then
+    -- peek at the level song so level-ups dont get ignored, sneaky lil number.
+    fadeToMusic(variables.getMusicForLevel())
+
+    if nextMusic then
         fadeTime = math.min(fadeDuration, fadeTime + dt)
         local fade = fadeTime / fadeDuration
-        music:setVolume(1 - fade)
-
-        if levelMusic then
-            levelMusic:setVolume(fade)
-        end
+        music:setVolume(fadeFromVolume * (1 - fade))
+        nextMusic:setVolume(fade)
 
         if fade >= 1 then
             music:stop()
+            music = nextMusic
+            nextMusic = nil
+            fadeFromVolume = 1
         end
     end
 end
@@ -48,14 +75,7 @@ end
 function titleScreen.keypressed(key)
     if not started and (key == "return" or key == "kpenter") then
         variables.startGame()
-        local musicPath = variables.getMusicForLevel()
-
-        if musicPath then
-            levelMusic = love.audio.newSource(musicPath, "stream")
-            levelMusic:setLooping(true)
-            levelMusic:setVolume(0)
-            levelMusic:play()
-        end
+        fadeToMusic(variables.getMusicForLevel())
 
         -- dont stop destiny day fast, let it fade like a sleepy blob.
         started = true
