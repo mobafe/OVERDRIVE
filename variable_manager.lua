@@ -8,6 +8,20 @@ variables.orbsCollectedThisLevel = 0
 -- level goals, the orb homework gets kinda wild after level 4 lol.
 variables.orbsPerLevel = { 50, 100, 200, 250 }
 
+function variables.startGame()
+    variables.level = 1
+    variables.totalOrbsCollected = 0
+    variables.orbsCollectedThisLevel = 0
+
+    -- level one is pookatori time, fancy music incoming.
+end
+
+function variables.getMusicForLevel()
+    if variables.level == 1 then
+        return "assets/Pookatori and Friends.mp3"
+    end
+end
+
 function variables.getOrbsNeeded()
     local goal = variables.orbsPerLevel[variables.level]
     if goal then

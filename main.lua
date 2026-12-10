@@ -2,6 +2,7 @@ local camera = require("camera")
 local map = require("map")
 local orbs = require("orbs")
 local orbBar = require("orb_bar")
+local titleScreen = require("title_screen")
 local blobs = {}
 
 local playerX = 0
@@ -19,6 +20,7 @@ function love.load()
     map.load()
     orbs.load()
     orbBar.load()
+    titleScreen.load()
 
     for i = 1, 6 do
         blobs[i] = love.graphics.newImage("assets/blobs" .. i .. ".png")
@@ -30,6 +32,12 @@ function love.load()
 end
 
 function love.update(dt)
+    titleScreen.update(dt)
+
+    if not titleScreen.hasStarted() then
+        return
+    end
+
     local moveX = 0
     local moveY = 0
 
@@ -99,6 +107,11 @@ function love.update(dt)
 end
 
 function love.draw()
+    if not titleScreen.hasStarted() then
+        titleScreen.draw()
+        return
+    end
+
     local cameraX, cameraY = camera.getPosition()
     map.drawGround(cameraX, cameraY)
     orbs.draw(cameraX, cameraY)
@@ -126,4 +139,8 @@ function love.draw()
 
     map.drawOverlay(cameraX, cameraY)
     orbBar.draw()
+end
+
+function love.keypressed(key)
+    titleScreen.keypressed(key)
 end
