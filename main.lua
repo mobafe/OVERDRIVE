@@ -1,5 +1,6 @@
 local camera = require("camera")
 local map = require("map")
+local orbs = require("orbs")
 local blobs = {}
 
 local playerX = 0
@@ -15,6 +16,7 @@ local facingSide = 1
 function love.load()
     love.graphics.setDefaultFilter("nearest", "nearest")
     map.load()
+    orbs.load()
 
     for i = 1, 6 do
         blobs[i] = love.graphics.newImage("assets/blobs" .. i .. ".png")
@@ -83,6 +85,9 @@ function love.update(dt)
         animationTimer = 0
     end
 
+    -- let the shiny lil guys chase blob now, this is fine probably.
+    orbs.update(dt, playerX, playerY, playerSize / 2)
+
     local width = map.getWidth()
     local height = map.getHeight()
     local screenWidth, screenHeight = love.graphics.getDimensions()
@@ -94,6 +99,7 @@ end
 function love.draw()
     local cameraX, cameraY = camera.getPosition()
     map.drawGround(cameraX, cameraY)
+    orbs.draw(cameraX, cameraY)
 
     local blobNumber = 1
     if direction == "down" then
