@@ -1,6 +1,7 @@
 local camera = require("camera")
 local map = require("map")
 local orbs = require("orbs")
+local orbBar = require("orb_bar")
 local blobs = {}
 
 local playerX = 0
@@ -17,6 +18,7 @@ function love.load()
     love.graphics.setDefaultFilter("nearest", "nearest")
     map.load()
     orbs.load()
+    orbBar.load()
 
     for i = 1, 6 do
         blobs[i] = love.graphics.newImage("assets/blobs" .. i .. ".png")
@@ -123,4 +125,5 @@ function love.draw()
     love.graphics.draw(blob, playerX - cameraX, playerY - cameraY, 0, scale * flip, scale, blob:getWidth() / 2, blob:getHeight() / 2)
 
     map.drawOverlay(cameraX, cameraY)
+    orbBar.draw()
 end
