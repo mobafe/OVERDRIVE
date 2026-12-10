@@ -5,6 +5,7 @@ local rocketImage
 local rocketQuad
 local beepSound
 local launchSound
+local hitSound
 local rocketWidth
 local rocketHeight
 local rocketSourceWidth
@@ -12,6 +13,7 @@ local rocketSourceHeight
 local rocketScale = 0.35
 local rocketSpeed = 750
 local activeRocket
+local hitTimer = 0
 
 local function findRocketBounds(imageData)
     local minX = imageData:getWidth()
@@ -41,6 +43,7 @@ function events.load()
     rocketImage = love.graphics.newImage("assets/rocket.png")
     beepSound = love.audio.newSource("assets/beepbeepbeeep.mp3", "static")
     launchSound = love.audio.newSource("assets/launch.mp3", "static")
+    hitSound = love.audio.newSource("assets/hit.mp3", "static")
 
     local rocketData = love.image.newImageData("assets/rocket.png")
     local left, top, width, height = findRocketBounds(rocketData)
@@ -74,6 +77,8 @@ function events.rocket()
 end
 
 function events.update(dt, playerX, playerY, playerSize, cameraX, mapWidth, mapHeight)
+    hitTimer = math.max(0, hitTimer - dt)
+
     if not activeRocket then
         return
     end
@@ -105,12 +110,20 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, mapWidth, mapH
         if touchingX and touchingY and not activeRocket.hit then
             variables.hearts = math.max(0, variables.hearts - 1)
             activeRocket.hit = true
+            hitTimer = 0.3
+            -- blob got bonked, play the ouch noise.
+            hitSound:stop()
+            hitSound:play()
         end
 
         if activeRocket.x >= offscreenX then
             activeRocket = nil
         end
     end
+end
+
+function events.blobIsHit()
+    return hitTimer > 0
 end
 
 function events.draw(cameraX, cameraY)
@@ -144,7 +157,6 @@ function events.draw(cameraX, cameraY)
     end
 
     love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.print("hearts: " .. variables.hearts, 16, 116)
 end
 
 return events

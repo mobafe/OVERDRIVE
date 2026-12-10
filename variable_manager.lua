@@ -3,7 +3,9 @@ local variables = {}
 -- shared lil box for the game numbers. very official, trust me.
 variables.level = 1
 variables.maxOrbsAtOnce = 5
-variables.hearts = 3
+-- five hearts becuz blob is not made of steel lol.
+variables.maxHearts = 5
+variables.hearts = 5
 variables.totalOrbsCollected = 0
 variables.orbsCollectedThisLevel = 0
 -- level goals, the orb homework gets kinda wild after level 4 lol.
@@ -16,7 +18,7 @@ variables.musicByLevel = {
 
 function variables.startGame()
     variables.level = 1
-    variables.hearts = 3
+    variables.hearts = variables.maxHearts
     variables.totalOrbsCollected = 0
     variables.orbsCollectedThisLevel = 0
 

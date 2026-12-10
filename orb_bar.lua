@@ -2,6 +2,8 @@ local variables = require("variable_manager")
 local orbBar = {}
 local barImage
 local titleImage
+local fullHeart
+local emptyHeart
 local barQuad
 local titleQuad
 local barWidth
@@ -42,6 +44,8 @@ function orbBar.load()
 
     barImage = love.graphics.newImage(barData)
     titleImage = love.graphics.newImage(titleData)
+    fullHeart = love.graphics.newImage("assets/heart1.png")
+    emptyHeart = love.graphics.newImage("assets/heart2.png")
     barQuad = love.graphics.newQuad(barLeft, barTop, croppedBarWidth, croppedBarHeight, barData:getWidth(), barData:getHeight())
     titleQuad = love.graphics.newQuad(titleLeft, titleTop, titleWidth, titleHeight, titleData:getWidth(), titleData:getHeight())
     barWidth = croppedBarWidth * barScale
@@ -74,6 +78,23 @@ function orbBar.draw()
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.draw(barImage, barQuad, barX, barY, 0, barScale, barScale)
         love.graphics.setScissor()
+    end
+
+    -- lil hearts go right here, dont let blob eat all five lol.
+    local heartScale = barHeight / fullHeart:getHeight()
+    local heartWidth = fullHeart:getWidth() * heartScale
+    local heartY = barY + (barHeight - fullHeart:getHeight() * heartScale) / 2
+    local heartX = barX + barWidth + 12
+
+    for i = 1, variables.maxHearts do
+        local heart = fullHeart
+        if i > variables.hearts then
+            heart = emptyHeart
+        end
+
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(heart, heartX, heartY, 0, heartScale, heartScale)
+        heartX = heartX + heartWidth + 4
     end
 
     love.graphics.setColor(1, 1, 1, 1)

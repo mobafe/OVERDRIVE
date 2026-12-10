@@ -141,7 +141,14 @@ function love.draw()
 
     -- i crashed out and tried drawing the whole blobs table. table is not blob :(
     -- love.graphics.draw(blobs, playerX, playerY)
+    -- blob got bonked, red mode for a tiny sec lol.
+    if events.blobIsHit() then
+        love.graphics.setColor(1, 0.2, 0.2, 1)
+    else
+        love.graphics.setColor(1, 1, 1, 1)
+    end
     love.graphics.draw(blob, playerX - cameraX, playerY - cameraY, 0, scale * flip, scale, blob:getWidth() / 2, blob:getHeight() / 2)
+    love.graphics.setColor(1, 1, 1, 1)
 
     map.drawOverlay(cameraX, cameraY)
     orbBar.draw()
