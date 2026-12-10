@@ -1,5 +1,5 @@
 local camera = require("camera")
-local background
+local map = require("map")
 local blobs = {}
 
 local playerX = 0
@@ -14,15 +14,15 @@ local facingSide = 1
 -- helo blob, pls dont crash into the menu or somthing.
 function love.load()
     love.graphics.setDefaultFilter("nearest", "nearest")
-    background = love.graphics.newImage("assets/map.png")
+    map.load()
 
     for i = 1, 6 do
         blobs[i] = love.graphics.newImage("assets/blobs" .. i .. ".png")
     end
 
     playerSize = blobs[1]:getWidth()
-    playerX = background:getWidth() / 2
-    playerY = background:getHeight() / 2
+    playerX = map.getWidth() / 2
+    playerY = map.getHeight() / 2
 end
 
 function love.update(dt)
@@ -49,8 +49,15 @@ function love.update(dt)
         moveX = moveX / length
         moveY = moveY / length
 
-        playerX = playerX + moveX * playerSpeed * dt
-        playerY = playerY + moveY * playerSpeed * dt
+        local nextX = playerX + moveX * playerSpeed * dt
+        local nextY = playerY + moveY * playerSpeed * dt
+
+        if map.isWalkable(nextX, playerY, playerSize / 2) then
+            playerX = nextX
+        end
+        if map.isWalkable(playerX, nextY, playerSize / 2) then
+            playerY = nextY
+        end
 
         if math.abs(moveX) > math.abs(moveY) then
             direction = "side"
@@ -76,12 +83,8 @@ function love.update(dt)
         animationTimer = 0
     end
 
-    local width = background:getWidth()
-    local height = background:getHeight()
-    local edge = playerSize / 2
-    playerX = math.max(edge, math.min(width - edge, playerX))
-    playerY = math.max(edge, math.min(height - edge, playerY))
-
+    local width = map.getWidth()
+    local height = map.getHeight()
     local screenWidth, screenHeight = love.graphics.getDimensions()
     camera.follow(playerX, playerY, width, height, screenWidth, screenHeight)
 
@@ -90,10 +93,8 @@ end
 
 function love.draw()
     local cameraX, cameraY = camera.getPosition()
-    love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.draw(background, -cameraX, -cameraY)
+    map.drawGround(cameraX, cameraY)
 
-    
     local blobNumber = 1
     if direction == "down" then
         blobNumber = animationFrame
@@ -115,4 +116,5 @@ function love.draw()
     -- love.graphics.draw(blobs, playerX, playerY)
     love.graphics.draw(blob, playerX - cameraX, playerY - cameraY, 0, scale * flip, scale, blob:getWidth() / 2, blob:getHeight() / 2)
 
+    map.drawOverlay(cameraX, cameraY)
 end
