@@ -13,13 +13,15 @@ function variables.startGame()
     variables.totalOrbsCollected = 0
     variables.orbsCollectedThisLevel = 0
 
-    -- level one is pookatori time, fancy music incoming.
+    -- level one is pixel  time.... (changed it.....), fancy music incoming.
 end
 
 function variables.getMusicForLevel()
-    if variables.level == 1 then
+    if variables.level == 2 then
         return "assets/Pookatori and Friends.mp3"
     end
+
+    return "assets/Pixelland.mp3"
 end
 
 function variables.getOrbsNeeded()

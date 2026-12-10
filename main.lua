@@ -2,6 +2,7 @@ local camera = require("camera")
 local map = require("map")
 local orbs = require("orbs")
 local orbBar = require("orb_bar")
+local levelDisplay = require("level_display")
 local titleScreen = require("title_screen")
 local blobs = {}
 
@@ -20,6 +21,7 @@ function love.load()
     map.load()
     orbs.load()
     orbBar.load()
+    levelDisplay.load()
     titleScreen.load()
 
     for i = 1, 6 do
@@ -139,6 +141,7 @@ function love.draw()
 
     map.drawOverlay(cameraX, cameraY)
     orbBar.draw()
+    levelDisplay.draw()
 end
 
 function love.keypressed(key)
