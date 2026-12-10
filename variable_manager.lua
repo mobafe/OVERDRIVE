@@ -5,7 +5,8 @@ variables.level = 1
 variables.maxOrbsAtOnce = 5
 variables.totalOrbsCollected = 0
 variables.orbsCollectedThisLevel = 0
-variables.orbsPerLevel = { 5, 8, 12, 16, 20 }
+-- level goals, the orb homework gets kinda wild after level 4 lol.
+variables.orbsPerLevel = { 50, 100, 200, 250 }
 
 function variables.getOrbsNeeded()
     local goal = variables.orbsPerLevel[variables.level]
@@ -13,8 +14,8 @@ function variables.getOrbsNeeded()
         return goal
     end
 
-    -- more levels means more shiny chores, thats how games work i think.
-    return variables.orbsPerLevel[#variables.orbsPerLevel] + (variables.level - #variables.orbsPerLevel) * 5
+    -- after the list add 100 every time, cuz blob has a lot of chores now.
+    return variables.orbsPerLevel[#variables.orbsPerLevel] + (variables.level - #variables.orbsPerLevel) * 100
 end
 
 function variables.collectOrb()
