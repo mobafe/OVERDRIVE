@@ -68,10 +68,10 @@ function love.update(dt)
         local nextX = playerX + moveX * playerSpeed * dt
         local nextY = playerY + moveY * playerSpeed * dt
 
-        if map.isWalkable(nextX, playerY, playerSize / 2) then
+        if map.isBlobWalkable(nextX, playerY, playerSize) then
             playerX = nextX
         end
-        if map.isWalkable(playerX, nextY, playerSize / 2) then
+        if map.isBlobWalkable(playerX, nextY, playerSize) then
             playerY = nextY
         end
 

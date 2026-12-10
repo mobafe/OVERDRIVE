@@ -147,11 +147,7 @@ function orbs.update(dt, playerX, playerY, playerRadius)
             orb.velocityY = 0
         end
 
-        dx = playerX - orb.x
-        dy = playerY - orb.y
-        distance = math.sqrt(dx * dx + dy * dy)
-
-        if distance < orb.radius + playerRadius then
+        if map.blobTouchesCircle(playerX, playerY, playerRadius * 2, orb.x, orb.y, orb.radius) then
             -- blob ate it. count goes up, orb goes bye-bye.
             variables.collectOrb()
             popSound:stop()

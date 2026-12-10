@@ -1,4 +1,5 @@
 local variables = require("variable_manager")
+local map = require("map")
 local events = {}
 local lineImage
 local rocketImage
@@ -104,10 +105,8 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, mapWidth, mapH
         local offscreenX = mapWidth + rocketWidth / 2
         activeRocket.x = math.min(activeRocket.x + rocketSpeed * dt, offscreenX)
 
-        local touchingX = math.abs(activeRocket.x - playerX) < (rocketWidth + playerSize) / 2
-        local touchingY = math.abs(activeRocket.y - playerY) < (rocketHeight + playerSize) / 2
-
-        if touchingX and touchingY and not activeRocket.hit then
+        if map.blobTouchesBox(playerX, playerY, playerSize, activeRocket.x, activeRocket.y, rocketWidth, rocketHeight)
+            and not activeRocket.hit then
             variables.hearts = math.max(0, variables.hearts - 1)
             activeRocket.hit = true
             hitTimer = 0.3
