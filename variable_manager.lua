@@ -21,13 +21,21 @@ function variables.startGame()
 end
 
 function variables.getMusicForLevel()
-    if variables.level == 1 then
+    -- pick the level tune by range, so blob gets a fresh jam as things get harder.
+    if variables.level <= 2 then
         return "assets/Pixelland.mp3"
-    end
-    
-    if variables.level == 2 then
+    elseif variables.level <= 4 then
         return "assets/Pookatori and Friends.mp3"
+    elseif variables.level <= 5 then
+        return "assets/Space Fighter Loop.mp3"
+    elseif variables.level <= 8 then
+        return "assets/Go Cart - Loop Mix.mp3"
+    elseif variables.level <= 10 then
+        return "assets/Cyborg Ninja.mp3"
     end
+
+    -- level 11 and beyond keep the robot jam going, no awkward silence pls.
+    return "assets/Ropocalypse 2.mp3"
 end
 
 function variables.getOrbsNeeded()
