@@ -8,8 +8,8 @@ variables.maxHearts = 5
 variables.hearts = variables.maxHearts
 variables.totalOrbsCollected = 0
 variables.orbsCollectedThisLevel = 0
--- level goals, the orb homework gets kinda wild after level 4 lol.
-variables.orbsPerLevel = { 50, 100, 200, 250 }
+-- halved the orb chores through level 11, still a lot but less bonkers.
+variables.orbsPerLevel = { 25, 50, 100, 125, 175, 225, 275, 325, 375, 425, 475 }
 
 function variables.startGame()
     variables.level = 1
@@ -36,8 +36,8 @@ function variables.getOrbsNeeded()
         return goal
     end
 
-    -- after the list add 100 every time, cuz blob has a lot of chores now.
-    return variables.orbsPerLevel[#variables.orbsPerLevel] + (variables.level - #variables.orbsPerLevel) * 100
+    -- after level 11 keep the samr pattern going.
+    return variables.orbsPerLevel[#variables.orbsPerLevel] + (variables.level - #variables.orbsPerLevel) * 50
 end
 
 function variables.collectOrb()

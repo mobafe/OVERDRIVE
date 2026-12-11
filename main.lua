@@ -179,35 +179,4 @@ end
 
 function love.keypressed(key)
     titleScreen.keypressed(key)
-
-    if titleScreen.hasStarted() and key == "o" then
-        events.rocket()
-    end
-
-    if titleScreen.hasStarted() and key == "f" then
-        events.fireball(playerX, playerY, playerSize)
-    end
-
-    if titleScreen.hasStarted() and key == "t" then
-        events.tentacle(map.getWidth(), map.getHeight())
-    end
-
-    if titleScreen.hasStarted() and key == "l" then
-        local cameraX = camera.getPosition()
-        events.lightning(cameraX, map.getWidth(), map.getHeight())
-    end
-
-    if titleScreen.hasStarted() and key == "s" then
-        events.spear(map.getWidth(), map.getHeight())
-    end
-
-    if titleScreen.hasStarted() and key == "p" then
-        local cameraX, cameraY = camera.getPosition()
-        events.potions(playerX, playerY, playerSize, cameraX, cameraY, map.getWidth(), map.getHeight())
-    end
-
-    if titleScreen.hasStarted() and key == "b" then
-        local cameraX, cameraY = camera.getPosition()
-        events.bomb(playerX, playerY, playerSize, cameraX, cameraY, map.getWidth(), map.getHeight())
-    end
 end

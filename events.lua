@@ -1,6 +1,9 @@
+-- grab the game stats and map rules so the hazards know where to go. sneaky imports!
 local variables = require("variable_manager")
 local map = require("map")
 local events = {}
+
+-- these are the pictures, sounds, and lil bits of state the event system remembers.
 local lineImage
 local rocketImage
 local rocketQuad
@@ -89,7 +92,11 @@ local explosionScale = 1.5
 local explosionFrameTime = 0.08
 local activeBomb
 local explosionSound
+local automaticEventTypes = { "bomb", "fireball", "rocket", "tentacle", "potions", "lightning", "spear" }
+local automaticEventTimer = 3
+local eventScheduleBlocked = false
 --sooooo many variables, but they are all very important for the events lol.
+-- find the non-see-through part of a sprite, so empty png space dont count.
 local function findVisibleBounds(imageData)
     local minX = imageData:getWidth()
     local minY = imageData:getHeight()
@@ -113,6 +120,7 @@ local function findVisibleBounds(imageData)
     return minX, minY, maxX - minX + 1, maxY - minY + 1
 end
 
+-- load the hazard art/audio and measure the real sprite shapes one time at startup.
 function events.load()
     lineImage = love.graphics.newImage("assets/line.png")
     rocketImage = love.graphics.newImage("assets/rocket.png")
@@ -311,6 +319,7 @@ function events.load()
     -- beep first, rocket later. seems like a fair warning system.
 end
 
+-- start a rocket warning; the rocket itself takes off later in the update loop.
 function events.rocket()
     if activeRocket then
         return
@@ -329,6 +338,7 @@ function events.rocket()
     -- events.rocket() -- oops this called itself forever, very bad.
 end
 
+-- put the fireball somewhere safe first, then it pops into smaller fireballs.
 function events.fireball(playerX, playerY, playerSize)
     if fireballEvent then
         return
@@ -369,6 +379,7 @@ function events.fireball(playerX, playerY, playerSize)
     -- fireballEvent.alpha = 999 -- whoops, blob got flashbanged.
 end
 
+-- mark a spot on the map floor for the tentacle to rise out of.
 function events.tentacle(mapWidth, mapHeight)
     if activeTentacle then
         return
@@ -393,6 +404,7 @@ function events.tentacle(mapWidth, mapHeight)
     -- events.tentacle() -- this would make tentacles forever. no thanks lol.
 end
 
+-- pick a map edge and height, then warn blob before the spear pokes across.
 function events.spear(mapWidth, mapHeight)
     if activeSpear then
         return
@@ -428,6 +440,7 @@ function events.spear(mapWidth, mapHeight)
     spearBeepSound:play()
 end
 
+-- make the still potion center and its orbiting potion gang.
 function events.potions(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
     if activePotionBurst then
         return
@@ -494,6 +507,7 @@ function events.potions(playerX, playerY, playerSize, cameraX, cameraY, mapWidth
     -- for i = 1, 999 do table.insert(activePotionBurst.potions, {}) end -- nope, too many potions.
 end
 
+-- lay out a chain of lightning marks along the map roof. sky bonks incoming.
 function events.lightning(cameraX, mapWidth, mapHeight)
     if activeLightning then
         return
@@ -544,6 +558,7 @@ function events.lightning(cameraX, mapWidth, mapHeight)
     -- activeLightning.x = playerX ---nvm
 end
 
+-- choose a clear bomb landing spot inside the camera view.
 function events.bomb(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
     if activeBomb then
         return
@@ -594,6 +609,7 @@ function events.bomb(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, m
     -- bombEvent.x = playerX --
 end
 
+-- all hazards use this so a hit takes one heart and does the ouch noise.
 local function damageBlob()
     variables.hearts = math.max(0, variables.hearts - 1)
     hitTimer = 0.3
@@ -602,9 +618,148 @@ local function damageBlob()
     hitSound:play()
 end
 
+-- count whole event groups, not every tiny fireball in a group. less mathy chaos.
+local function getActiveEventCount()
+    local count = 0
+
+    if activeRocket then
+        count = count + 1
+    end
+    if fireballEvent or #flyingFireballs > 0 then
+        count = count + 1
+    end
+    if activeTentacle then
+        count = count + 1
+    end
+    if activeBomb then
+        count = count + 1
+    end
+    if activeSpear then
+        count = count + 1
+    end
+    if activePotionBurst then
+        count = count + 1
+    end
+    if activeLightning then
+        count = count + 1
+    end
+
+    return count
+end
+
+local function getEventDelay()
+    -- level 3 gets a big speed-up, then each new level makes the wait shorter. yikes.
+    local level = math.max(1, variables.level)
+    local minDelay
+    local maxDelay
+
+    if level <= 2 then
+        local earlyLevelSteps = level - 1
+        minDelay = 2 - earlyLevelSteps * 0.5
+        maxDelay = 4 - earlyLevelSteps
+    else
+        local laterLevelSteps = level - 3
+        minDelay = math.max(0.2, 0.8 - laterLevelSteps * 0.08)
+        maxDelay = math.max(0.4, 1.5 - laterLevelSteps * 0.15)
+    end
+
+    return minDelay + love.math.random() * (maxDelay - minDelay)
+end
+
+-- no overlaps before level 4; then allow 2, and later 3 groups so its harder but playable.
+local function getMaxActiveEvents()
+    return math.min(3, 1 + math.floor((variables.level - 1) / 3))
+end
+
+-- dont launch a duplicate of an event thats already doing its thing.
+local function isEventActive(eventName)
+    if eventName == "bomb" then
+        return activeBomb ~= nil
+    end
+    if eventName == "fireball" then
+        return fireballEvent ~= nil or #flyingFireballs > 0
+    end
+    if eventName == "rocket" then
+        return activeRocket ~= nil
+    end
+    if eventName == "tentacle" then
+        return activeTentacle ~= nil
+    end
+    if eventName == "potions" then
+        return activePotionBurst ~= nil
+    end
+    if eventName == "lightning" then
+        return activeLightning ~= nil
+    end
+    if eventName == "spear" then
+        return activeSpear ~= nil
+    end
+
+    return false
+end
+
+-- choose randomly from events unlocked for this level and start the chosen one.
+local function startAutomaticEvent(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
+    -- each level unlocks one more event: bomb, fireball, rocket, tentacle, etc.
+    local unlockedCount = math.min(variables.level, #automaticEventTypes)
+    local availableEvents = {}
+    for i = 1, unlockedCount do
+        local eventName = automaticEventTypes[i]
+        if not isEventActive(eventName) then
+            table.insert(availableEvents, eventName)
+        end
+    end
+
+    if #availableEvents == 0 then
+        return
+    end
+
+    local eventName = availableEvents[love.math.random(1, #availableEvents)]
+
+    -- events unlock one by one, so level one only gets the bomb. fair enough.
+    if eventName == "bomb" then
+        events.bomb(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
+    elseif eventName == "fireball" then
+        events.fireball(playerX, playerY, playerSize)
+    elseif eventName == "rocket" then
+        events.rocket()
+    elseif eventName == "tentacle" then
+        events.tentacle(mapWidth, mapHeight)
+    elseif eventName == "potions" then
+        events.potions(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
+    elseif eventName == "lightning" then
+        events.lightning(cameraX, mapWidth, mapHeight)
+    elseif eventName == "spear" then
+        events.spear(mapWidth, mapHeight)
+    end
+end
+
+-- tick the event clock, move each hazard, and check if blob got bonked.
 function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
     hitTimer = math.max(0, hitTimer - dt)
 
+    -- wait between events; pause the clock at the overlap limit, no dogpile please.
+    local activeEventCount = getActiveEventCount()
+    local maxActiveEvents = getMaxActiveEvents()
+    if activeEventCount >= maxActiveEvents then
+        eventScheduleBlocked = true
+    else
+        if eventScheduleBlocked then
+            automaticEventTimer = getEventDelay()
+            eventScheduleBlocked = false
+        end
+
+        automaticEventTimer = automaticEventTimer - dt
+        if automaticEventTimer <= 0 then
+            startAutomaticEvent(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
+            automaticEventTimer = getEventDelay()
+            if getActiveEventCount() >= maxActiveEvents then
+                eventScheduleBlocked = true
+            end
+        end
+    end
+
+    -- tentacle: beep, rise up, check its visible rows, then sink away.
     if activeTentacle then
         activeTentacle.timer = activeTentacle.timer + dt
 
@@ -642,6 +797,7 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
         end
     end
 
+    -- bomb: warning first, then fall, explode, and retire from the world.
     if activeBomb then
         if activeBomb.phase == "warning" then
             activeBomb.timer = activeBomb.timer - dt
@@ -707,6 +863,7 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
         end
     end
 
+    -- spear: give a warning, poke out, test the sprite shape, and retract.
     if activeSpear then
         activeSpear.timer = activeSpear.timer + dt
 
@@ -741,6 +898,7 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
         end
     end
 
+    -- potions spin outward from their center until their timer runs out.
     if activePotionBurst then
         activePotionBurst.timer = activePotionBurst.timer + dt
         local progress = math.min(1, activePotionBurst.timer / potionDuration)
@@ -771,6 +929,7 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
         end
     end
 
+    -- lightning walks through its warning/strike chain from the top of the map.
     if activeLightning then
         activeLightning.timer = activeLightning.timer + dt
         local strike = activeLightning.strikes[activeLightning.index]
@@ -811,6 +970,7 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
         end
     end
 
+    -- big fireball fades in, bonks, then spits out the smaller fast ones.
     if fireballEvent then
         fireballEvent.timer = fireballEvent.timer + dt
         fireballEvent.alpha = math.min(1, fireballEvent.timer / fireballFadeTime)
@@ -843,6 +1003,7 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
         end
     end
 
+    -- move little fireballs and remove them backwards so the list dont skip any.
     for i = #flyingFireballs, 1, -1 do
         local fireball = flyingFireballs[i]
         fireball.x = fireball.x + fireball.speedX * dt
@@ -859,6 +1020,7 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
     end
 
     -- for i = 1, 999 do flyingFireballs = flyingFireballs end -- this did nothing. shocking.
+    -- rocket waits on its warning line, flies across, and exits on the right. wheee.
     if not activeRocket then
         return
     end
@@ -897,13 +1059,16 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
     end
 end
 
+-- main.lua asks this to flash blob after a hazard hit.
 function events.blobIsHit()
     return hitTimer > 0
 end
 
+-- draw every active hazard in camera coordinates, then reset the color for later.
 function events.draw(cameraX, cameraY)
     local screenWidth = love.graphics.getWidth()
 
+    -- draw the tentacle warning first, then its rising sprite.
     if activeTentacle and activeTentacle.phase == "warning" then
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.draw(
@@ -931,6 +1096,7 @@ function events.draw(cameraX, cameraY)
         )
     end
 
+    -- draw the bomb warning, falling bomb, or boom frame for its current phase.
     if activeBomb and activeBomb.phase == "warning" then
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.draw(
@@ -970,6 +1136,7 @@ function events.draw(cameraX, cameraY)
         )
     end
 
+    -- show the spear warning or the spear itself as it pokes across.
     if activeSpear and activeSpear.phase == "warning" then
         local flipX = -activeSpear.direction
         love.graphics.setColor(1, 1, 1, 1)
@@ -1000,6 +1167,7 @@ function events.draw(cameraX, cameraY)
         )
     end
 
+    -- lightning swaps its warning marker for the actual zap.
     if activeLightning then
         local strike = activeLightning.strikes[activeLightning.index]
 
@@ -1032,6 +1200,7 @@ function events.draw(cameraX, cameraY)
         end
     end
 
+    -- show the potion factory and all the orbiting bottles, with a fade at the end.
     if activePotionBurst then
         local fade = math.min(1, (potionDuration - activePotionBurst.timer) / 0.35)
         love.graphics.setColor(1, 1, 1, fade)
@@ -1061,6 +1230,7 @@ function events.draw(cameraX, cameraY)
         end
     end
 
+    -- draw the big fireball and then its smaller outgoing fireballs.
     if fireballEvent then
         love.graphics.setColor(1, 1, 1, fireballEvent.alpha)
         love.graphics.draw(
@@ -1089,6 +1259,7 @@ function events.draw(cameraX, cameraY)
         )
     end
 
+    -- the line warns about the rocket; once it launches, draw the moving rocket.
     if activeRocket and activeRocket.phase == "warning" then
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.draw(

@@ -79,6 +79,20 @@ local function spawnOrb(playerX, playerY, playerRadius)
     end
 end
 
+-- set the orb crowd limit for this level band, so it gets busier in chunks.
+local function getMaxOrbsAtOnce()
+    if variables.level <= 2 then
+        return 25
+    elseif variables.level <= 4 then
+        return 75
+    elseif variables.level <= 7 then
+        return 125
+    end
+
+    -- level 8 and up stay at 155 for now, thats a whole lotta orbs.
+    return 155
+end
+
 function orbs.load()
     local imageData = love.image.newImageData("assets/orb.png")
 
@@ -101,8 +115,9 @@ function orbs.update(dt, playerX, playerY, playerRadius)
     floatTime = floatTime + dt
     spawnTimer = spawnTimer - dt
     if spawnTimer <= 0 then
-        -- this number lives in the shared var box now, neat huh.
-        if #activeOrbs < variables.maxOrbsAtOnce then
+        local maxOrbsAtOnce = getMaxOrbsAtOnce()
+        -- dont spawn past the cap or the map turns into an orb soup.
+        if #activeOrbs < maxOrbsAtOnce then
             spawnOrb(playerX, playerY, playerRadius)
         end
 
