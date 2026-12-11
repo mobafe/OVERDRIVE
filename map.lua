@@ -17,6 +17,7 @@ function map.load()
     overlayData = love.image.newImageData("assets/map_overlay.png")
     hitbox = love.image.newImageData("assets/map_hitbox.png")
     local blobHitbox = love.image.newImageData("assets/blobhitbox.png")
+    blobPoints = {}
     blobHitboxWidth = blobHitbox:getWidth()
 
     -- save the blob shape once, so it dont check empty pixels all day.
@@ -30,6 +31,10 @@ function map.load()
                 })
             end
         end
+    end
+
+    if #blobPoints == 0 then
+        error("assets/blobhitbox.png has no visible hitbox pixels")
     end
 
     worldWidth = overlay:getWidth()
@@ -76,11 +81,23 @@ end
 
 function map.isBlobWalkable(x, y, size)
     local scale = size / blobHitboxWidth
+    local halfPixel = scale / 2
 
-    -- check the actual blob shape, not an imaginary square blob.
+    -- check every bit of the blob, not an imaginary square blob.
     for _, point in ipairs(blobPoints) do
-        if not pointIsWalkable(x + point.x * scale, y + point.y * scale) then
-            return false
+        local centerX = x + point.x * scale
+        local centerY = y + point.y * scale
+        local firstX = math.floor(centerX - halfPixel + 0.000001)
+        local lastX = math.ceil(centerX + halfPixel - 0.000001) - 1
+        local firstY = math.floor(centerY - halfPixel + 0.000001)
+        local lastY = math.ceil(centerY + halfPixel - 0.000001) - 1
+
+        for mapY = firstY, lastY do
+            for mapX = firstX, lastX do
+                if not pointIsWalkable(mapX, mapY) then
+                    return false
+                end
+            end
         end
     end
 
@@ -90,11 +107,14 @@ end
 function map.blobTouchesCircle(x, y, size, circleX, circleY, radius)
     local scale = size / blobHitboxWidth
     local radiusSquared = radius * radius
+    local halfPixel = scale / 2
 
     for _, point in ipairs(blobPoints) do
         local dx = x + point.x * scale - circleX
         local dy = y + point.y * scale - circleY
-        if dx * dx + dy * dy <= radiusSquared then
+        local nearestX = math.max(0, math.abs(dx) - halfPixel)
+        local nearestY = math.max(0, math.abs(dy) - halfPixel)
+        if nearestX * nearestX + nearestY * nearestY <= radiusSquared then
             return true
         end
     end
@@ -106,12 +126,46 @@ function map.blobTouchesBox(x, y, size, boxX, boxY, boxWidth, boxHeight)
     local scale = size / blobHitboxWidth
     local halfWidth = boxWidth / 2
     local halfHeight = boxHeight / 2
+    local halfPixel = scale / 2
 
     for _, point in ipairs(blobPoints) do
         local blobX = x + point.x * scale
         local blobY = y + point.y * scale
-        if math.abs(blobX - boxX) <= halfWidth and math.abs(blobY - boxY) <= halfHeight then
+        if math.abs(blobX - boxX) <= halfWidth + halfPixel
+            and math.abs(blobY - boxY) <= halfHeight + halfPixel then
             return true
+        end
+    end
+
+    return false
+end
+
+function map.blobTouchesRows(x, y, size, rows, shapeX, shapeY, shapeScale, clipBottom)
+    local blobScale = size / blobHitboxWidth
+    local blobHalf = blobScale / 2
+
+    -- check the actual skinny shape, not its giant invisible rectangle lol.
+    for _, point in ipairs(blobPoints) do
+        local blobX = x + point.x * blobScale
+        local blobY = y + point.y * blobScale
+        local firstRow = math.floor((blobY - blobHalf - shapeY) / shapeScale + 0.000001)
+        local lastRow = math.ceil((blobY + blobHalf - shapeY) / shapeScale - 0.000001) - 1
+
+        for rowIndex = firstRow, lastRow do
+            local row = rows[rowIndex + 1]
+            if row then
+                local rowTop = shapeY + rowIndex * shapeScale
+                local rowBottom = math.min(rowTop + shapeScale, clipBottom)
+                local blobLeft = blobX - blobHalf
+                local blobRight = blobX + blobHalf
+                local rowLeft = shapeX + row.left * shapeScale
+                local rowRight = shapeX + (row.right + 1) * shapeScale
+
+                if blobY + blobHalf >= rowTop and blobY - blobHalf <= rowBottom
+                    and blobRight >= rowLeft and blobLeft <= rowRight then
+                    return true
+                end
+            end
         end
     end
 

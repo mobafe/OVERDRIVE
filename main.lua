@@ -67,12 +67,31 @@ function love.update(dt)
 
         local nextX = playerX + moveX * playerSpeed * dt
         local nextY = playerY + moveY * playerSpeed * dt
+        local distanceX = nextX - playerX
+        local distanceY = nextY - playerY
+        local steps = math.max(1, math.ceil(math.max(math.abs(distanceX), math.abs(distanceY)) * 2))
+        local stepX = distanceX / steps
+        local stepY = distanceY / steps
 
-        if map.isBlobWalkable(nextX, playerY, playerSize) then
-            playerX = nextX
-        end
-        if map.isBlobWalkable(playerX, nextY, playerSize) then
-            playerY = nextY
+        -- tiny steps so blob dont warp thru skinny walls on laggy frames.
+        for _ = 1, steps do
+            if stepX ~= 0 then
+                local tryX = playerX + stepX
+                if map.isBlobWalkable(tryX, playerY, playerSize) then
+                    playerX = tryX
+                else
+                    stepX = 0
+                end
+            end
+
+            if stepY ~= 0 then
+                local tryY = playerY + stepY
+                if map.isBlobWalkable(playerX, tryY, playerSize) then
+                    playerY = tryY
+                else
+                    stepY = 0
+                end
+            end
         end
 
         if math.abs(moveX) > math.abs(moveY) then
@@ -166,5 +185,9 @@ function love.keypressed(key)
 
     if titleScreen.hasStarted() and key == "f" then
         events.fireball(playerX, playerY, playerSize)
+    end
+
+    if titleScreen.hasStarted() and key == "t" then
+        events.tentacle(map.getWidth(), map.getHeight())
     end
 end

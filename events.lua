@@ -10,6 +10,17 @@ local hitSound
 local fireballImage
 local fireballWhooshSound
 local squirtSound
+local tentacleWarningImage
+local tentacleWarningQuad
+local tentacleImage
+local tentacleQuad
+local tentacleWarningWidth
+local tentacleWarningHeight
+local tentacleWidth
+local tentacleHeight
+local tentacleRows = {}
+local tentacleBeepSound
+local tentacleBubbleSound
 local rocketWidth
 local rocketHeight
 local rocketSourceWidth
@@ -23,14 +34,18 @@ local flyingFireballs = {}
 local fireballFadeTime = 0.7
 local fireballSpeed = 240
 local fireballLife = 1.6
+local activeTentacle
+local tentacleScale = 1
+local tentacleWarningTime = 0.8
+local tentacleMoveTime = 1.6
 
-local function findRocketBounds(imageData)
+local function findVisibleBounds(imageData)
     local minX = imageData:getWidth()
     local minY = imageData:getHeight()
     local maxX = -1
     local maxY = -1
 
-    -- find the rocket pixels hiding in the huge empty png lol.
+    -- find the visible bits hiding in the huge empty png lol.
     for y = 0, imageData:getHeight() - 1 do
         for x = 0, imageData:getWidth() - 1 do
             local _, _, _, alpha = imageData:getPixel(x, y)
@@ -51,23 +66,64 @@ function events.load()
     lineImage = love.graphics.newImage("assets/line.png")
     rocketImage = love.graphics.newImage("assets/rocket.png")
     beepSound = love.audio.newSource("assets/beepbeepbeeep.mp3", "static")
+    tentacleBeepSound = love.audio.newSource("assets/beepbeepbeeep.mp3", "static")
+    tentacleBubbleSound = love.audio.newSource("assets/bubbles.wav", "static")
     launchSound = love.audio.newSource("assets/launch.mp3", "static")
     hitSound = love.audio.newSource("assets/hit.mp3", "static")
     fireballImage = love.graphics.newImage("assets/fireball.png")
     fireballWhooshSound = love.audio.newSource("assets/firewhoosh.wav", "static")
     squirtSound = love.audio.newSource("assets/squirt.wav", "static")
+    local warningData = love.image.newImageData("assets/tentacle warning.png")
+    local tentacleData = love.image.newImageData("assets/tentacle.png")
+    tentacleWarningImage = love.graphics.newImage(warningData)
+    tentacleImage = love.graphics.newImage(tentacleData)
 
     -- big fireball goes woosh, tiny ones go squirt. audio science lol.
     local rocketData = love.image.newImageData("assets/rocket.png")
-    local left, top, width, height = findRocketBounds(rocketData)
+    local left, top, width, height = findVisibleBounds(rocketData)
     rocketQuad = love.graphics.newQuad(left, top, width, height, rocketData:getWidth(), rocketData:getHeight())
     rocketSourceWidth = width
     rocketSourceHeight = height
     rocketWidth = height * rocketScale
     rocketHeight = width * rocketScale
+
+    left, top, width, height = findVisibleBounds(warningData)
+    tentacleWarningQuad = love.graphics.newQuad(left, top, width, height, warningData:getWidth(), warningData:getHeight())
+    tentacleWarningWidth = width
+    tentacleWarningHeight = height
+
+    left, top, width, height = findVisibleBounds(tentacleData)
+    tentacleQuad = love.graphics.newQuad(left, top, width, height, tentacleData:getWidth(), tentacleData:getHeight())
+    tentacleWidth = width * tentacleScale
+    tentacleHeight = height * tentacleScale
+    tentacleRows = {}
+
+    -- save the real tentacle edge so it dont bonk blob from empty space.
+    for y = 0, height - 1 do
+        local minX = width
+        local maxX = -1
+
+        for x = 0, width - 1 do
+            local _, _, _, alpha = tentacleData:getPixel(left + x, top + y)
+            if alpha > 0.05 then
+                minX = math.min(minX, x)
+                maxX = math.max(maxX, x)
+            end
+        end
+
+        if maxX >= 0 then
+            tentacleRows[y + 1] = {
+                left = minX,
+                right = maxX,
+            }
+        end
+    end
+
     lineImage:setFilter("linear", "linear")
     rocketImage:setFilter("linear", "linear")
     fireballImage:setFilter("nearest", "nearest")
+    tentacleWarningImage:setFilter("linear", "linear")
+    tentacleImage:setFilter("nearest", "nearest")
 
     -- beep first, rocket later. seems like a fair warning system.
 end
@@ -130,6 +186,30 @@ function events.fireball(playerX, playerY, playerSize)
     -- fireballEvent.alpha = 999 -- whoops, blob got flashbanged.
 end
 
+function events.tentacle(mapWidth, mapHeight)
+    if activeTentacle then
+        return
+    end
+
+    local halfWidth = math.max(tentacleWidth, tentacleWarningWidth * tentacleScale) / 2
+    local minX = halfWidth
+    local maxX = mapWidth - halfWidth
+    local baseY = mapHeight
+    activeTentacle = {
+        x = love.math.random(math.ceil(minX), math.floor(maxX)),
+        baseY = baseY,
+        phase = "warning",
+        timer = 0,
+        hit = false,
+    }
+
+    -- plant it at the maps bottom, not the screens bottom. sneaky lil map.
+    tentacleBeepSound:stop()
+    tentacleBeepSound:play()
+    -- beep beep, giant tentacle incoming, everybody panic-ish.
+    -- events.tentacle() -- this would make tentacles forever. no thanks lol.
+end
+
 local function damageBlob()
     variables.hearts = math.max(0, variables.hearts - 1)
     hitTimer = 0.3
@@ -140,6 +220,43 @@ end
 
 function events.update(dt, playerX, playerY, playerSize, cameraX, mapWidth, mapHeight)
     hitTimer = math.max(0, hitTimer - dt)
+
+    if activeTentacle then
+        activeTentacle.timer = activeTentacle.timer + dt
+
+        if activeTentacle.phase == "warning" and activeTentacle.timer >= tentacleWarningTime then
+            activeTentacle.phase = "rising"
+            activeTentacle.timer = 0
+            tentacleBubbleSound:stop()
+            tentacleBubbleSound:play()
+            -- bubbles when the tentacle pops out, very swampy.
+        elseif activeTentacle.phase == "rising" and activeTentacle.timer >= tentacleMoveTime then
+            activeTentacle = nil
+        end
+
+        if activeTentacle and activeTentacle.phase == "rising" then
+            local progress = activeTentacle.timer / tentacleMoveTime
+            local visibleHeight = tentacleHeight * math.sin(progress * math.pi)
+            local tentacleTop = activeTentacle.baseY - tentacleHeight
+                + tentacleHeight * (1 - math.sin(progress * math.pi))
+
+            if visibleHeight > 0 and not activeTentacle.hit
+                and map.blobTouchesRows(
+                    playerX,
+                    playerY,
+                    playerSize,
+                    tentacleRows,
+                    activeTentacle.x - tentacleWidth / 2,
+                    tentacleTop,
+                    tentacleScale,
+                    activeTentacle.baseY
+                ) then
+                activeTentacle.hit = true
+                -- tentacle got blob, bonk time. very rude.
+                damageBlob()
+            end
+        end
+    end
 
     if fireballEvent then
         fireballEvent.timer = fireballEvent.timer + dt
@@ -233,6 +350,33 @@ end
 
 function events.draw(cameraX, cameraY)
     local screenWidth = love.graphics.getWidth()
+
+    if activeTentacle and activeTentacle.phase == "warning" then
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(
+            tentacleWarningImage,
+            tentacleWarningQuad,
+            activeTentacle.x - cameraX - tentacleWarningWidth * tentacleScale / 2,
+            activeTentacle.baseY - cameraY - tentacleWarningHeight * tentacleScale,
+            0,
+            tentacleScale,
+            tentacleScale
+        )
+    elseif activeTentacle then
+        local progress = activeTentacle.timer / tentacleMoveTime
+        local hiddenAmount = tentacleHeight * (1 - math.sin(progress * math.pi))
+
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(
+            tentacleImage,
+            tentacleQuad,
+            activeTentacle.x - cameraX - tentacleWidth / 2,
+            activeTentacle.baseY - cameraY - tentacleHeight + hiddenAmount,
+            0,
+            tentacleScale,
+            tentacleScale
+        )
+    end
 
     if fireballEvent then
         love.graphics.setColor(1, 1, 1, fireballEvent.alpha)
