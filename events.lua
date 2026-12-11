@@ -21,6 +21,19 @@ local tentacleHeight
 local tentacleRows = {}
 local tentacleBeepSound
 local tentacleBubbleSound
+local spearImage
+local spearQuad
+local spearSourceWidth
+local spearSourceHeight
+local spearWidth
+local spearHeight
+local spearRows = {}
+local spearWarningImage
+local spearWarningQuad
+local spearWarningWidth
+local spearWarningHeight
+local spearBeepSound
+local sliceSound
 local bombImage
 local bombWarningImage
 local bombBeepSound
@@ -42,6 +55,9 @@ local activeTentacle
 local tentacleScale = 1
 local tentacleWarningTime = 0.8
 local tentacleMoveTime = 1.6
+local spearWarningTime = 0.8
+local spearMoveTime = 1.6
+local activeSpear
 local bombScale = 0.18
 local bombFallAcceleration = 1400
 local bombBlastRadius = 75
@@ -49,7 +65,7 @@ local explosionScale = 1.5
 local explosionFrameTime = 0.08
 local activeBomb
 local explosionSound
-
+--sooooo many variables, but they are all very important for the events lol.
 local function findVisibleBounds(imageData)
     local minX = imageData:getWidth()
     local minY = imageData:getHeight()
@@ -84,6 +100,10 @@ function events.load()
     fireballImage = love.graphics.newImage("assets/fireball.png")
     fireballWhooshSound = love.audio.newSource("assets/firewhoosh.wav", "static")
     squirtSound = love.audio.newSource("assets/squirt.wav", "static")
+    spearImage = love.graphics.newImage("assets/spear.png")
+    spearWarningImage = love.graphics.newImage("assets/spearwarning.png")
+    spearBeepSound = love.audio.newSource("assets/beepbeepbeeep.mp3", "static")
+    sliceSound = love.audio.newSource("assets/slice.wav", "static")
     bombBeepSound = love.audio.newSource("assets/beepbeepbeeep.mp3", "static")
     explosionSound = love.audio.newSource("assets/explosion.wav", "static")
     bombImage = love.graphics.newImage("assets/bomb.png")
@@ -98,6 +118,57 @@ function events.load()
         frame:setFilter("nearest", "nearest")
         table.insert(explosionFrames, frame)
     end
+
+    local spearData = love.image.newImageData("assets/spear.png")
+    local spearLeft, spearTop, spearVisibleWidth, spearVisibleHeight = findVisibleBounds(spearData)
+    spearQuad = love.graphics.newQuad(
+        spearLeft,
+        spearTop,
+        spearVisibleWidth,
+        spearVisibleHeight,
+        spearData:getWidth(),
+        spearData:getHeight()
+    )
+    spearSourceWidth = spearVisibleWidth
+    spearSourceHeight = spearVisibleHeight
+    -- native pixels only, dont shrink the stage-sized spear lol.
+    spearWidth = spearSourceWidth
+    spearHeight = spearSourceHeight
+    spearRows = {}
+
+    -- save the spear's real rows so invisible corners dont bonk blob.
+    for y = 0, spearVisibleHeight - 1 do
+        local minX = spearVisibleWidth
+        local maxX = -1
+
+        for x = 0, spearVisibleWidth - 1 do
+            local _, _, _, alpha = spearData:getPixel(spearLeft + x, spearTop + y)
+            if alpha > 0.05 then
+                minX = math.min(minX, x)
+                maxX = math.max(maxX, x)
+            end
+        end
+
+        if maxX >= 0 then
+            spearRows[y + 1] = {
+                left = minX,
+                right = maxX,
+            }
+        end
+    end
+
+    local spearWarningData = love.image.newImageData("assets/spearwarning.png")
+    local warningLeft, warningTop, warningVisibleWidth, warningVisibleHeight = findVisibleBounds(spearWarningData)
+    spearWarningQuad = love.graphics.newQuad(
+        warningLeft,
+        warningTop,
+        warningVisibleWidth,
+        warningVisibleHeight,
+        spearWarningData:getWidth(),
+        spearWarningData:getHeight()
+    )
+    spearWarningWidth = warningVisibleWidth
+    spearWarningHeight = warningVisibleHeight
 
     local warningData = love.image.newImageData("assets/tentacle warning.png")
     local tentacleData = love.image.newImageData("assets/tentacle.png")
@@ -147,6 +218,8 @@ function events.load()
 
     lineImage:setFilter("linear", "linear")
     rocketImage:setFilter("linear", "linear")
+    spearImage:setFilter("linear", "linear")
+    spearWarningImage:setFilter("linear", "linear")
     fireballImage:setFilter("nearest", "nearest")
     bombImage:setFilter("linear", "linear")
     bombWarningImage:setFilter("linear", "linear")
@@ -236,6 +309,41 @@ function events.tentacle(mapWidth, mapHeight)
     tentacleBeepSound:play()
     -- beep beep, giant tentacle incoming, everybody panic-ish.
     -- events.tentacle() -- this would make tentacles forever. no thanks lol.
+end
+
+function events.spear(mapWidth, mapHeight)
+    if activeSpear then
+        return
+    end
+
+    local halfHeight = math.max(spearHeight, spearWarningHeight) / 2
+    local minY = halfHeight
+    local maxY = mapHeight - halfHeight
+
+    if mapWidth < math.max(spearWidth, spearWarningWidth) or maxY < minY then
+        return
+    end
+
+    local fromLeft = love.math.random(0, 1) == 0
+    local direction = fromLeft and 1 or -1
+    local startX = fromLeft and -spearWidth / 2 or mapWidth + spearWidth / 2
+    local warningX = fromLeft and spearWarningWidth / 2 or mapWidth - spearWarningWidth / 2
+    local y = love.math.random(math.ceil(minY), math.floor(maxY))
+
+    activeSpear = {
+        x = startX,
+        startX = startX,
+        warningX = warningX,
+        y = y,
+        direction = direction,
+        timer = 0,
+        phase = "warning",
+        hit = false,
+    }
+
+    -- beep beep, spear warning means dont stand there, blob.
+    spearBeepSound:stop()
+    spearBeepSound:play()
 end
 
 function events.bomb(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
@@ -401,6 +509,40 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
         end
     end
 
+    if activeSpear then
+        activeSpear.timer = activeSpear.timer + dt
+
+        if activeSpear.phase == "warning" and activeSpear.timer >= spearWarningTime then
+            activeSpear.phase = "poking"
+            activeSpear.timer = 0
+            sliceSound:stop()
+            sliceSound:play()
+        elseif activeSpear.phase == "poking" then
+            local progress = math.min(1, activeSpear.timer / spearMoveTime)
+            local extension = math.sin(progress * math.pi)
+            activeSpear.x = activeSpear.startX + activeSpear.direction * spearWidth * extension
+
+            if extension > 0 and not activeSpear.hit
+                and map.blobTouchesRows(
+                    playerX,
+                    playerY,
+                    playerSize,
+                    spearRows,
+                    activeSpear.x - spearWidth / 2,
+                    activeSpear.y - spearHeight / 2,
+                    1,
+                    activeSpear.y + spearHeight / 2
+                ) then
+                activeSpear.hit = true
+                damageBlob()
+            end
+
+            if activeSpear.timer >= spearMoveTime then
+                activeSpear = nil
+            end
+        end
+    end
+
     if fireballEvent then
         fireballEvent.timer = fireballEvent.timer + dt
         fireballEvent.alpha = math.min(1, fireballEvent.timer / fireballFadeTime)
@@ -557,6 +699,36 @@ function events.draw(cameraX, cameraY)
             explosionScale,
             frame:getWidth() / 2,
             frame:getHeight() / 2
+        )
+    end
+
+    if activeSpear and activeSpear.phase == "warning" then
+        local flipX = -activeSpear.direction
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(
+            spearWarningImage,
+            spearWarningQuad,
+            activeSpear.warningX - cameraX,
+            activeSpear.y - cameraY,
+            0,
+            flipX,
+            1,
+            spearWarningWidth / 2,
+            spearWarningHeight / 2
+        )
+    elseif activeSpear then
+        local flipX = -activeSpear.direction
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(
+            spearImage,
+            spearQuad,
+            activeSpear.x - cameraX,
+            activeSpear.y - cameraY,
+            0,
+            flipX,
+            1,
+            spearSourceWidth / 2,
+            spearSourceHeight / 2
         )
     end
 

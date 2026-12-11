@@ -192,6 +192,10 @@ function love.keypressed(key)
         events.tentacle(map.getWidth(), map.getHeight())
     end
 
+    if titleScreen.hasStarted() and key == "s" then
+        events.spear(map.getWidth(), map.getHeight())
+    end
+
     if titleScreen.hasStarted() and key == "b" then
         local cameraX, cameraY = camera.getPosition()
         events.bomb(playerX, playerY, playerSize, cameraX, cameraY, map.getWidth(), map.getHeight())
