@@ -36,6 +36,17 @@ local spearBeepSound
 local sliceSound
 local potionImage
 local magicSound
+local lightningImage
+local lightningQuad
+local lightningWidth
+local lightningHeight
+local lightningRows = {}
+local lightningWarningImage
+local lightningWarningQuad
+local lightningWarningWidth
+local lightningWarningHeight
+local lightningBeepSound
+local thunderSound
 local bombImage
 local bombWarningImage
 local bombBeepSound
@@ -67,6 +78,10 @@ local potionSpinSpeed = 2.2
 local potionOrbitScale = 0.55
 local potionSourceScale = 1.1
 local activePotionBurst
+local lightningWarningTime = 0.8
+local lightningStrikeTime = 0.18
+local lightningChainCount = 5
+local activeLightning
 local bombScale = 0.18
 local bombFallAcceleration = 1400
 local bombBlastRadius = 75
@@ -115,6 +130,10 @@ function events.load()
     sliceSound = love.audio.newSource("assets/slice.wav", "static")
     potionImage = love.graphics.newImage("assets/potion.png")
     magicSound = love.audio.newSource("assets/magic.mp3", "static")
+    lightningImage = love.graphics.newImage("assets/lightning.png")
+    lightningWarningImage = love.graphics.newImage("assets/lightningwarning.png")
+    lightningBeepSound = love.audio.newSource("assets/beepbeepbeeep.mp3", "static")
+    thunderSound = love.audio.newSource("assets/thunder.wav", "static")
     bombBeepSound = love.audio.newSource("assets/beepbeepbeeep.mp3", "static")
     explosionSound = love.audio.newSource("assets/explosion.wav", "static")
     bombImage = love.graphics.newImage("assets/bomb.png")
@@ -181,6 +200,55 @@ function events.load()
     spearWarningWidth = warningVisibleWidth
     spearWarningHeight = warningVisibleHeight
 
+    local lightningData = love.image.newImageData("assets/lightning.png")
+    local lightningLeft, lightningTop, lightningVisibleWidth, lightningVisibleHeight = findVisibleBounds(lightningData)
+    lightningQuad = love.graphics.newQuad(
+        lightningLeft,
+        lightningTop,
+        lightningVisibleWidth,
+        lightningVisibleHeight,
+        lightningData:getWidth(),
+        lightningData:getHeight()
+    )
+    lightningWidth = lightningVisibleWidth
+    lightningHeight = lightningVisibleHeight
+    lightningRows = {}
+
+    -- save the bolt shape row by row so its empty corners dont zap blob.
+    for y = 0, lightningVisibleHeight - 1 do
+        local minX = lightningVisibleWidth
+        local maxX = -1
+
+        for x = 0, lightningVisibleWidth - 1 do
+            local _, _, _, alpha = lightningData:getPixel(lightningLeft + x, lightningTop + y)
+            if alpha > 0.05 then
+                minX = math.min(minX, x)
+                maxX = math.max(maxX, x)
+            end
+        end
+
+        if maxX >= 0 then
+            lightningRows[y + 1] = {
+                left = minX,
+                right = maxX,
+            }
+        end
+    end
+
+    local lightningWarningData = love.image.newImageData("assets/lightningwarning.png")
+    local lightningWarningLeft, lightningWarningTop, warningVisibleWidth, warningVisibleHeight =
+        findVisibleBounds(lightningWarningData)
+    lightningWarningQuad = love.graphics.newQuad(
+        lightningWarningLeft,
+        lightningWarningTop,
+        warningVisibleWidth,
+        warningVisibleHeight,
+        lightningWarningData:getWidth(),
+        lightningWarningData:getHeight()
+    )
+    lightningWarningWidth = warningVisibleWidth
+    lightningWarningHeight = warningVisibleHeight
+
     local warningData = love.image.newImageData("assets/tentacle warning.png")
     local tentacleData = love.image.newImageData("assets/tentacle.png")
     tentacleWarningImage = love.graphics.newImage(warningData)
@@ -232,6 +300,8 @@ function events.load()
     spearImage:setFilter("linear", "linear")
     spearWarningImage:setFilter("linear", "linear")
     potionImage:setFilter("nearest", "nearest")
+    lightningImage:setFilter("linear", "linear")
+    lightningWarningImage:setFilter("linear", "linear")
     fireballImage:setFilter("nearest", "nearest")
     bombImage:setFilter("linear", "linear")
     bombWarningImage:setFilter("linear", "linear")
@@ -422,6 +492,56 @@ function events.potions(playerX, playerY, playerSize, cameraX, cameraY, mapWidth
     magicSound:stop()
     magicSound:play()
     -- for i = 1, 999 do table.insert(activePotionBurst.potions, {}) end -- nope, too many potions.
+end
+
+function events.lightning(cameraX, mapWidth, mapHeight)
+    if activeLightning then
+        return
+    end
+
+    local screenWidth = love.graphics.getWidth()
+    local edge = math.max(lightningWidth, lightningWarningWidth) / 2
+    local fullHeight = math.max(lightningHeight, lightningWarningHeight)
+    local minX = math.max(edge, cameraX + edge)
+    local maxX = math.min(mapWidth - edge, cameraX + screenWidth - edge)
+
+    if minX > maxX or mapHeight < fullHeight then
+        return
+    end
+
+    local strikes = {}
+    local span = maxX - minX
+    local jitter = math.floor(span / math.max(1, lightningChainCount - 1) * 0.25)
+    local fromRight = love.math.random(0, 1) == 1
+    local topY = 0 -- actual map roof
+    -- chain the bolts across the top, like a zig-zaggy sky noodle.
+    for i = 1, lightningChainCount do
+        local progress = (i - 1) / math.max(1, lightningChainCount - 1)
+        if fromRight then
+            progress = 1 - progress
+        end
+
+        local targetX = minX + span * progress
+        targetX = targetX + love.math.random(-jitter, jitter)
+        targetX = math.max(minX, math.min(maxX, targetX))
+        table.insert(strikes, {
+            x = targetX,
+            hit = false,
+        })
+    end
+
+    activeLightning = {
+        strikes = strikes,
+        index = 1,
+        phase = "warning",
+        timer = 0,
+        topY = topY,
+    }
+
+    -- beep beep, the sky is about to bonk the map from above.
+    lightningBeepSound:stop()
+    lightningBeepSound:play()
+    -- activeLightning.x = playerX ---nvm
 end
 
 function events.bomb(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
@@ -651,6 +771,46 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
         end
     end
 
+    if activeLightning then
+        activeLightning.timer = activeLightning.timer + dt
+        local strike = activeLightning.strikes[activeLightning.index]
+
+        if activeLightning.phase == "warning" and activeLightning.timer >= lightningWarningTime then
+            activeLightning.phase = "striking"
+            activeLightning.timer = 0
+            thunderSound:stop()
+            thunderSound:play()
+        elseif activeLightning.phase == "striking" then
+            if not strike.hit
+                and map.blobTouchesRows(
+                    playerX,
+                    playerY,
+                    playerSize,
+                    lightningRows,
+                    strike.x - lightningWidth / 2,
+                    activeLightning.topY,
+                    1,
+                    activeLightning.topY + lightningHeight
+                ) then
+                strike.hit = true
+                damageBlob()
+            end
+
+            if activeLightning.timer >= lightningStrikeTime then
+                activeLightning.index = activeLightning.index + 1
+
+                if activeLightning.index > #activeLightning.strikes then
+                    activeLightning = nil
+                else
+                    activeLightning.phase = "warning"
+                    activeLightning.timer = 0
+                    lightningBeepSound:stop()
+                    lightningBeepSound:play()
+                end
+            end
+        end
+    end
+
     if fireballEvent then
         fireballEvent.timer = fireballEvent.timer + dt
         fireballEvent.alpha = math.min(1, fireballEvent.timer / fireballFadeTime)
@@ -838,6 +998,38 @@ function events.draw(cameraX, cameraY)
             spearSourceWidth / 2,
             spearSourceHeight / 2
         )
+    end
+
+    if activeLightning then
+        local strike = activeLightning.strikes[activeLightning.index]
+
+        if activeLightning.phase == "warning" then
+            love.graphics.setColor(1, 1, 1, 1)
+            love.graphics.draw(
+                lightningWarningImage,
+                lightningWarningQuad,
+                strike.x - cameraX,
+                activeLightning.topY + lightningWarningHeight / 2 - cameraY,
+                0,
+                1,
+                1,
+                lightningWarningWidth / 2,
+                lightningWarningHeight / 2
+            )
+        else
+            love.graphics.setColor(1, 1, 1, 1)
+            love.graphics.draw(
+                lightningImage,
+                lightningQuad,
+                strike.x - cameraX,
+                activeLightning.topY + lightningHeight / 2 - cameraY,
+                0,
+                1,
+                1,
+                lightningWidth / 2,
+                lightningHeight / 2
+            )
+        end
     end
 
     if activePotionBurst then

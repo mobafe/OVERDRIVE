@@ -192,6 +192,11 @@ function love.keypressed(key)
         events.tentacle(map.getWidth(), map.getHeight())
     end
 
+    if titleScreen.hasStarted() and key == "l" then
+        local cameraX = camera.getPosition()
+        events.lightning(cameraX, map.getWidth(), map.getHeight())
+    end
+
     if titleScreen.hasStarted() and key == "s" then
         events.spear(map.getWidth(), map.getHeight())
     end
