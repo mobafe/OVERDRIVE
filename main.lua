@@ -12,6 +12,13 @@ local blobs = {}
 local playerX = 0
 local playerY = 0
 local playerSpeed = 200
+local dashSpeed = 700
+local dashDuration = 0.15
+local dashTimer = 0
+local dashCooldown = 3
+local dashCooldownTimer = 0
+local dashDirectionX = 0
+local dashDirectionY = 0
 local playerSize = 32
 local direction = "down"
 local animationFrame = 1
@@ -30,6 +37,27 @@ local function startGameOver()
     gameOver = true
     love.audio.stop()
     gameOverMusic:play()
+end
+
+-- read wasd once so walking and dashing agree on where blob is headed.
+local function getMovementInput()
+    local moveX = 0
+    local moveY = 0
+
+    if love.keyboard.isDown("w") then
+        moveY = moveY - 1
+    end
+    if love.keyboard.isDown("s") then
+        moveY = moveY + 1
+    end
+    if love.keyboard.isDown("a") then
+        moveX = moveX - 1
+    end
+    if love.keyboard.isDown("d") then
+        moveX = moveX + 1
+    end
+
+    return moveX, moveY
 end
 
 -- helo blob, pls dont crash into the menu or somthing.
@@ -70,21 +98,18 @@ function love.update(dt)
         return
     end
 
-    local moveX = 0
-    local moveY = 0
+    dashCooldownTimer = math.max(0, dashCooldownTimer - dt)
 
-    -- w is up, s is down. i checked like 4 times becuase my brain said no.
-    if love.keyboard.isDown("w") then
-        moveY = moveY - 1
-    end
-    if love.keyboard.isDown("s") then
-        moveY = moveY + 1
-    end
-    if love.keyboard.isDown("a") then
-        moveX = moveX - 1
-    end
-    if love.keyboard.isDown("d") then
-        moveX = moveX + 1
+    local moveX, moveY = getMovementInput()
+    local movementSpeed = playerSpeed
+    local movementTime = dt
+
+    if dashTimer > 0 then
+        moveX = dashDirectionX
+        moveY = dashDirectionY
+        movementSpeed = dashSpeed
+        movementTime = math.min(dt, dashTimer)
+        dashTimer = math.max(0, dashTimer - dt)
     end
 
     if moveX ~= 0 or moveY ~= 0 then
@@ -93,8 +118,8 @@ function love.update(dt)
         moveX = moveX / length
         moveY = moveY / length
 
-        local nextX = playerX + moveX * playerSpeed * dt
-        local nextY = playerY + moveY * playerSpeed * dt
+        local nextX = playerX + moveX * movementSpeed * movementTime
+        local nextY = playerY + moveY * movementSpeed * movementTime
         local distanceX = nextX - playerX
         local distanceY = nextY - playerY
         local steps = math.max(1, math.ceil(math.max(math.abs(distanceX), math.abs(distanceY)) * 2))
@@ -232,4 +257,28 @@ function love.keypressed(key)
     end
 
     titleScreen.keypressed(key)
+end
+
+function love.mousepressed(x, y, button)
+    if button ~= 1 or gameOver or not titleScreen.hasStarted() or dashCooldownTimer > 0 then
+        return
+    end
+
+    -- click to go zoom in the current direction, then wait 3 sec before next zoom.
+    local moveX, moveY = getMovementInput()
+    if moveX == 0 and moveY == 0 then
+        if direction == "side" then
+            moveX = facingSide
+        elseif direction == "up" then
+            moveY = -1
+        else
+            moveY = 1
+        end
+    end
+
+    local length = math.sqrt(moveX * moveX + moveY * moveY)
+    dashDirectionX = moveX / length
+    dashDirectionY = moveY / length
+    dashTimer = dashDuration
+    dashCooldownTimer = dashCooldown
 end
