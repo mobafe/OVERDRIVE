@@ -5,6 +5,8 @@ local orbBar = require("orb_bar")
 local levelDisplay = require("level_display")
 local titleScreen = require("title_screen")
 local events = require("events")
+local medkit = require("medkit")
+local variables = require("variable_manager")
 local blobs = {}
 
 local playerX = 0
@@ -15,6 +17,20 @@ local direction = "down"
 local animationFrame = 1
 local animationTimer = 0
 local facingSide = 1
+local youDiedImage
+local gameOverMusic
+local gameOver = false
+
+-- stop the whole game and let the big sad screen take over.
+local function startGameOver()
+    if gameOver then
+        return
+    end
+
+    gameOver = true
+    love.audio.stop()
+    gameOverMusic:play()
+end
 
 -- helo blob, pls dont crash into the menu or somthing.
 function love.load()
@@ -24,7 +40,11 @@ function love.load()
     orbBar.load()
     levelDisplay.load()
     events.load()
+    medkit.load()
     titleScreen.load()
+    youDiedImage = love.graphics.newImage("assets/youdied.png")
+    gameOverMusic = love.audio.newSource("assets/Ossuary 1 - A Beginning.mp3", "stream")
+    gameOverMusic:setLooping(true)
 
     for i = 1, 6 do
         blobs[i] = love.graphics.newImage("assets/blobs" .. i .. ".png")
@@ -36,9 +56,17 @@ function love.load()
 end
 
 function love.update(dt)
+    if gameOver then
+        return
+    end
+
     titleScreen.update(dt)
 
     if not titleScreen.hasStarted() then
+        return
+    end
+    if variables.hearts <= 0 then
+        startGameOver()
         return
     end
 
@@ -120,6 +148,8 @@ function love.update(dt)
 
     -- let the shiny lil guys chase blob now, this is fine probably.
     orbs.update(dt, playerX, playerY, playerSize / 2)
+    -- check for the healing pickup too, it might be hiding somewhere.
+    medkit.update(dt, playerX, playerY, playerSize / 2)
 
     local width = map.getWidth()
     local height = map.getHeight()
@@ -129,10 +159,28 @@ function love.update(dt)
     -- both camera bits, so the bomb dont spawn in the void lol.
     events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, width, height)
 
+    if variables.hearts <= 0 then
+        startGameOver()
+    end
+
     -- i tried playerX = playerX + 9999 and blob went to space. big oaopsie.
 end
 
 function love.draw()
+    if gameOver then
+        local screenWidth, screenHeight = love.graphics.getDimensions()
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(
+            youDiedImage,
+            0,
+            0,
+            0,
+            screenWidth / youDiedImage:getWidth(),
+            screenHeight / youDiedImage:getHeight()
+        )
+        return
+    end
+
     if not titleScreen.hasStarted() then
         titleScreen.draw()
         return
@@ -141,6 +189,7 @@ function love.draw()
     local cameraX, cameraY = camera.getPosition()
     map.drawGround(cameraX, cameraY)
     orbs.draw(cameraX, cameraY)
+    medkit.draw(cameraX, cameraY)
 
     local blobNumber = 1
     if direction == "down" then
@@ -178,5 +227,9 @@ function love.draw()
 end
 
 function love.keypressed(key)
+    if gameOver then
+        return
+    end
+
     titleScreen.keypressed(key)
 end
