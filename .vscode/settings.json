@@ -1,0 +1,7 @@
+{
+    // tell lua its love2d, not a mystery global lol.
+    "Lua.runtime.version": "LuaJIT",
+    "Lua.diagnostics.globals": [
+        "love"
+    ]
+}

@@ -151,9 +151,10 @@ function love.draw()
     love.graphics.setColor(1, 1, 1, 1)
 
     map.drawOverlay(cameraX, cameraY)
+    -- hud last so fireballs dont cover the lil hearts.
+    events.draw(cameraX, cameraY)
     orbBar.draw()
     levelDisplay.draw()
-    events.draw(cameraX, cameraY)
 end
 
 function love.keypressed(key)
@@ -161,5 +162,9 @@ function love.keypressed(key)
 
     if titleScreen.hasStarted() and key == "o" then
         events.rocket()
+    end
+
+    if titleScreen.hasStarted() and key == "f" then
+        events.fireball(playerX, playerY, playerSize)
     end
 end

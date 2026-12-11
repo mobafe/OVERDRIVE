@@ -5,16 +5,11 @@ variables.level = 1
 variables.maxOrbsAtOnce = 5
 -- five hearts becuz blob is not made of steel lol.
 variables.maxHearts = 5
-variables.hearts = 5
+variables.hearts = variables.maxHearts
 variables.totalOrbsCollected = 0
 variables.orbsCollectedThisLevel = 0
 -- level goals, the orb homework gets kinda wild after level 4 lol.
 variables.orbsPerLevel = { 50, 100, 200, 250 }
--- level songs go in this tiny listy thing.
-variables.musicByLevel = {
-    [1] = "assets/Pixelland.mp3",
-    [2] = "assets/Pookatori and Friends.mp3",
-}
 
 function variables.startGame()
     variables.level = 1
@@ -26,7 +21,13 @@ function variables.startGame()
 end
 
 function variables.getMusicForLevel()
-    return variables.musicByLevel[variables.level]
+    if variables.level == 1 then
+        return "assets/Pixelland.mp3"
+    end
+    
+    if variables.level == 2 then
+        return "assets/Pookatori and Friends.mp3"
+    end
 end
 
 function variables.getOrbsNeeded()
