@@ -126,7 +126,8 @@ function love.update(dt)
     local screenWidth, screenHeight = love.graphics.getDimensions()
     camera.follow(playerX, playerY, width, height, screenWidth, screenHeight)
     local cameraX, cameraY = camera.getPosition()
-    events.update(dt, playerX, playerY, playerSize, cameraX, width, height)
+    -- both camera bits, so the bomb dont spawn in the void lol.
+    events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, width, height)
 
     -- i tried playerX = playerX + 9999 and blob went to space. big oaopsie.
 end
@@ -189,5 +190,10 @@ function love.keypressed(key)
 
     if titleScreen.hasStarted() and key == "t" then
         events.tentacle(map.getWidth(), map.getHeight())
+    end
+
+    if titleScreen.hasStarted() and key == "b" then
+        local cameraX, cameraY = camera.getPosition()
+        events.bomb(playerX, playerY, playerSize, cameraX, cameraY, map.getWidth(), map.getHeight())
     end
 end

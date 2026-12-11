@@ -21,6 +21,10 @@ local tentacleHeight
 local tentacleRows = {}
 local tentacleBeepSound
 local tentacleBubbleSound
+local bombImage
+local bombWarningImage
+local bombBeepSound
+local explosionFrames = {}
 local rocketWidth
 local rocketHeight
 local rocketSourceWidth
@@ -38,6 +42,13 @@ local activeTentacle
 local tentacleScale = 1
 local tentacleWarningTime = 0.8
 local tentacleMoveTime = 1.6
+local bombScale = 0.18
+local bombFallAcceleration = 1400
+local bombBlastRadius = 75
+local explosionScale = 1.5
+local explosionFrameTime = 0.08
+local activeBomb
+local explosionSound
 
 local function findVisibleBounds(imageData)
     local minX = imageData:getWidth()
@@ -73,6 +84,21 @@ function events.load()
     fireballImage = love.graphics.newImage("assets/fireball.png")
     fireballWhooshSound = love.audio.newSource("assets/firewhoosh.wav", "static")
     squirtSound = love.audio.newSource("assets/squirt.wav", "static")
+    bombBeepSound = love.audio.newSource("assets/beepbeepbeeep.mp3", "static")
+    explosionSound = love.audio.newSource("assets/explosion.wav", "static")
+    bombImage = love.graphics.newImage("assets/bomb.png")
+    bombWarningImage = love.graphics.newImage("assets/explosionwarnning.png")
+    explosionFrames = {}
+
+    -- load all the lil explosion pics in order, not alphabetical chaos.
+    for i = 0, 16 do
+        local framePath = string.format("assets/frame_%02d_delay-0.08s.png", i)
+        local frame = love.graphics.newImage(framePath)
+        -- crisp pixels, no blurry kaboom soup.
+        frame:setFilter("nearest", "nearest")
+        table.insert(explosionFrames, frame)
+    end
+
     local warningData = love.image.newImageData("assets/tentacle warning.png")
     local tentacleData = love.image.newImageData("assets/tentacle.png")
     tentacleWarningImage = love.graphics.newImage(warningData)
@@ -122,6 +148,8 @@ function events.load()
     lineImage:setFilter("linear", "linear")
     rocketImage:setFilter("linear", "linear")
     fireballImage:setFilter("nearest", "nearest")
+    bombImage:setFilter("linear", "linear")
+    bombWarningImage:setFilter("linear", "linear")
     tentacleWarningImage:setFilter("linear", "linear")
     tentacleImage:setFilter("nearest", "nearest")
 
@@ -210,6 +238,56 @@ function events.tentacle(mapWidth, mapHeight)
     -- events.tentacle() -- this would make tentacles forever. no thanks lol.
 end
 
+function events.bomb(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
+    if activeBomb then
+        return
+    end
+
+    local screenWidth, screenHeight = love.graphics.getDimensions()
+    local edge = bombBlastRadius + 1
+    local minX = math.max(edge, cameraX + edge)
+    local maxX = math.min(mapWidth - edge, cameraX + screenWidth - edge)
+    local minY = math.max(edge, cameraY + edge)
+    local maxY = math.min(mapHeight - edge, cameraY + screenHeight - edge)
+    local x
+    local targetY
+
+    if minX > maxX or minY > maxY then
+        -- tiny camera/map means no bomb parking spot, so bomb sits this one out lol.
+        return
+    end
+
+    -- find a clear spot in view so the warning isnt hiding in the void.
+    for attempt = 1, 100 do
+        local tryX = love.math.random(math.ceil(minX), math.floor(maxX))
+        local tryY = love.math.random(math.ceil(minY), math.floor(maxY))
+
+        if map.canSpawnOrb(tryX, tryY, bombBlastRadius)
+            and not map.blobTouchesCircle(playerX, playerY, playerSize, tryX, tryY, bombBlastRadius) then
+            x = tryX
+            targetY = tryY
+            break
+        end
+    end
+
+    if not x then
+        return
+    end
+
+    bombBeepSound:stop()
+    bombBeepSound:play()
+    activeBomb = {
+        x = x,
+        targetY = targetY,
+        y = cameraY - bombImage:getHeight() * bombScale / 2,
+        phase = "warning",
+        timer = math.max(1, bombBeepSound:getDuration()),
+        hit = false,
+    }
+
+    -- bombEvent.x = playerX --
+end
+
 local function damageBlob()
     variables.hearts = math.max(0, variables.hearts - 1)
     hitTimer = 0.3
@@ -218,7 +296,7 @@ local function damageBlob()
     hitSound:play()
 end
 
-function events.update(dt, playerX, playerY, playerSize, cameraX, mapWidth, mapHeight)
+function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
     hitTimer = math.max(0, hitTimer - dt)
 
     if activeTentacle then
@@ -254,6 +332,71 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, mapWidth, mapH
                 activeTentacle.hit = true
                 -- tentacle got blob, bonk time. very rude.
                 damageBlob()
+            end
+        end
+    end
+
+    if activeBomb then
+        if activeBomb.phase == "warning" then
+            activeBomb.timer = activeBomb.timer - dt
+
+            if activeBomb.timer <= 0 then
+                activeBomb.phase = "falling"
+                activeBomb.startY = cameraY - bombImage:getHeight() * bombScale / 2
+                activeBomb.y = activeBomb.startY
+                activeBomb.fallVelocity = 0
+            end
+        elseif activeBomb.phase == "falling" then
+            local previousY = activeBomb.y
+            activeBomb.fallVelocity = activeBomb.fallVelocity + bombFallAcceleration * dt
+            activeBomb.y = math.min(activeBomb.y + activeBomb.fallVelocity * dt, activeBomb.targetY)
+            -- gravity keeps adding speed, like the bomb is actually falling. wild concept.
+
+            if not activeBomb.hit then
+                local bombHitRadius = bombImage:getWidth() * bombScale * 0.4
+                local travelDistance = activeBomb.y - previousY
+                local sampleCount = math.max(1, math.ceil(math.abs(travelDistance) / math.max(1, bombHitRadius)))
+
+                for sample = 0, sampleCount do
+                    local sampleY = previousY + travelDistance * sample / sampleCount
+                    if map.blobTouchesCircle(
+                        playerX,
+                        playerY,
+                        playerSize,
+                        activeBomb.x,
+                        sampleY,
+                        bombHitRadius
+                    ) then
+                        activeBomb.hit = true
+                        damageBlob()
+                        break
+                    end
+                end
+            end
+
+            if activeBomb.y >= activeBomb.targetY then
+                activeBomb.phase = "exploding"
+                activeBomb.frame = 1
+                activeBomb.frameTimer = 0
+                -- kaboom plays once when the animation starts, not every frame.
+                explosionSound:stop()
+                explosionSound:play()
+            end
+        elseif activeBomb.phase == "exploding" then
+            if not activeBomb.hit
+                and map.blobTouchesCircle(playerX, playerY, playerSize, activeBomb.x, activeBomb.targetY, bombBlastRadius) then
+                activeBomb.hit = true
+                damageBlob()
+            end
+
+            activeBomb.frameTimer = activeBomb.frameTimer + dt
+            while activeBomb and activeBomb.frameTimer >= explosionFrameTime do
+                activeBomb.frameTimer = activeBomb.frameTimer - explosionFrameTime
+                activeBomb.frame = activeBomb.frame + 1
+
+                if activeBomb.frame > #explosionFrames then
+                    activeBomb = nil
+                end
             end
         end
     end
@@ -375,6 +518,45 @@ function events.draw(cameraX, cameraY)
             0,
             tentacleScale,
             tentacleScale
+        )
+    end
+
+    if activeBomb and activeBomb.phase == "warning" then
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(
+            bombWarningImage,
+            activeBomb.x - cameraX,
+            activeBomb.targetY - cameraY,
+            0,
+            bombScale,
+            bombScale,
+            bombWarningImage:getWidth() / 2,
+            bombWarningImage:getHeight() / 2
+        )
+    elseif activeBomb and activeBomb.phase == "falling" then
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(
+            bombImage,
+            activeBomb.x - cameraX,
+            activeBomb.y - cameraY,
+            0,
+            bombScale,
+            bombScale,
+            bombImage:getWidth() / 2,
+            bombImage:getHeight() / 2
+        )
+    elseif activeBomb and activeBomb.phase == "exploding" then
+        local frame = explosionFrames[activeBomb.frame]
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(
+            frame,
+            activeBomb.x - cameraX,
+            activeBomb.targetY - cameraY,
+            0,
+            explosionScale,
+            explosionScale,
+            frame:getWidth() / 2,
+            frame:getHeight() / 2
         )
     end
 
