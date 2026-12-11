@@ -196,6 +196,11 @@ function love.keypressed(key)
         events.spear(map.getWidth(), map.getHeight())
     end
 
+    if titleScreen.hasStarted() and key == "p" then
+        local cameraX, cameraY = camera.getPosition()
+        events.potions(playerX, playerY, playerSize, cameraX, cameraY, map.getWidth(), map.getHeight())
+    end
+
     if titleScreen.hasStarted() and key == "b" then
         local cameraX, cameraY = camera.getPosition()
         events.bomb(playerX, playerY, playerSize, cameraX, cameraY, map.getWidth(), map.getHeight())

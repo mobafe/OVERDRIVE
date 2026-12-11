@@ -34,6 +34,8 @@ local spearWarningWidth
 local spearWarningHeight
 local spearBeepSound
 local sliceSound
+local potionImage
+local magicSound
 local bombImage
 local bombWarningImage
 local bombBeepSound
@@ -58,6 +60,13 @@ local tentacleMoveTime = 1.6
 local spearWarningTime = 0.8
 local spearMoveTime = 1.6
 local activeSpear
+local potionCount = 8
+local potionDuration = 3.2
+local potionOrbitRadius = 300
+local potionSpinSpeed = 2.2
+local potionOrbitScale = 0.55
+local potionSourceScale = 1.1
+local activePotionBurst
 local bombScale = 0.18
 local bombFallAcceleration = 1400
 local bombBlastRadius = 75
@@ -104,6 +113,8 @@ function events.load()
     spearWarningImage = love.graphics.newImage("assets/spearwarning.png")
     spearBeepSound = love.audio.newSource("assets/beepbeepbeeep.mp3", "static")
     sliceSound = love.audio.newSource("assets/slice.wav", "static")
+    potionImage = love.graphics.newImage("assets/potion.png")
+    magicSound = love.audio.newSource("assets/magic.mp3", "static")
     bombBeepSound = love.audio.newSource("assets/beepbeepbeeep.mp3", "static")
     explosionSound = love.audio.newSource("assets/explosion.wav", "static")
     bombImage = love.graphics.newImage("assets/bomb.png")
@@ -220,6 +231,7 @@ function events.load()
     rocketImage:setFilter("linear", "linear")
     spearImage:setFilter("linear", "linear")
     spearWarningImage:setFilter("linear", "linear")
+    potionImage:setFilter("nearest", "nearest")
     fireballImage:setFilter("nearest", "nearest")
     bombImage:setFilter("linear", "linear")
     bombWarningImage:setFilter("linear", "linear")
@@ -344,6 +356,72 @@ function events.spear(mapWidth, mapHeight)
     -- beep beep, spear warning means dont stand there, blob.
     spearBeepSound:stop()
     spearBeepSound:play()
+end
+
+function events.potions(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
+    if activePotionBurst then
+        return
+    end
+
+    local potionRadius = potionImage:getWidth() * potionOrbitScale * 0.4
+    local edge = potionOrbitRadius + potionRadius
+    local screenWidth, screenHeight = love.graphics.getDimensions()
+    local minX = math.max(edge, cameraX + edge)
+    local maxX = math.min(mapWidth - edge, cameraX + screenWidth - edge)
+    local minY = math.max(edge, cameraY + edge)
+    local maxY = math.min(mapHeight - edge, cameraY + screenHeight - edge)
+    local centerX
+    local centerY
+
+    if math.ceil(minX) > math.floor(maxX) or math.ceil(minY) > math.floor(maxY) then
+        return
+    end
+
+    -- find a clear spot for the potion factory, no surprise blob bonks.
+    for attempt = 1, 100 do
+        local tryX = love.math.random(math.ceil(minX), math.floor(maxX))
+        local tryY = love.math.random(math.ceil(minY), math.floor(maxY))
+        local blobTooClose = map.blobTouchesCircle(
+            playerX,
+            playerY,
+            playerSize,
+            tryX,
+            tryY,
+            edge + playerSize / 2
+        )
+
+        if map.canSpawnOrb(tryX, tryY, potionImage:getWidth() * potionSourceScale / 2)
+            and not blobTooClose then
+            centerX = tryX
+            centerY = tryY
+            break
+        end
+    end
+
+    if not centerX then
+        return
+    end
+
+    activePotionBurst = {
+        x = centerX,
+        y = centerY,
+        timer = 0,
+        potions = {},
+    }
+
+    for i = 1, potionCount do
+        table.insert(activePotionBurst.potions, {
+            angle = (i - 1) * (math.pi * 2 / potionCount),
+            x = centerX,
+            y = centerY,
+            hit = false,
+        })
+    end
+
+    -- magic sound starts the potion spinny thingy.
+    magicSound:stop()
+    magicSound:play()
+    -- for i = 1, 999 do table.insert(activePotionBurst.potions, {}) end -- nope, too many potions.
 end
 
 function events.bomb(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, mapHeight)
@@ -543,6 +621,36 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
         end
     end
 
+    if activePotionBurst then
+        activePotionBurst.timer = activePotionBurst.timer + dt
+        local progress = math.min(1, activePotionBurst.timer / potionDuration)
+        local orbitRadius = potionOrbitRadius * progress
+        local potionHitRadius = potionImage:getWidth() * potionOrbitScale * 0.4
+
+        for _, potion in ipairs(activePotionBurst.potions) do
+            local angle = potion.angle + activePotionBurst.timer * potionSpinSpeed
+            potion.x = activePotionBurst.x + math.cos(angle) * orbitRadius
+            potion.y = activePotionBurst.y + math.sin(angle) * orbitRadius
+
+            if not potion.hit
+                and map.blobTouchesCircle(
+                    playerX,
+                    playerY,
+                    playerSize,
+                    potion.x,
+                    potion.y,
+                    potionHitRadius
+                ) then
+                potion.hit = true
+                damageBlob()
+            end
+        end
+
+        if activePotionBurst.timer >= potionDuration then
+            activePotionBurst = nil
+        end
+    end
+
     if fireballEvent then
         fireballEvent.timer = fireballEvent.timer + dt
         fireballEvent.alpha = math.min(1, fireballEvent.timer / fireballFadeTime)
@@ -730,6 +838,35 @@ function events.draw(cameraX, cameraY)
             spearSourceWidth / 2,
             spearSourceHeight / 2
         )
+    end
+
+    if activePotionBurst then
+        local fade = math.min(1, (potionDuration - activePotionBurst.timer) / 0.35)
+        love.graphics.setColor(1, 1, 1, fade)
+        love.graphics.draw(
+            potionImage,
+            activePotionBurst.x - cameraX,
+            activePotionBurst.y - cameraY,
+            0,
+            potionSourceScale,
+            potionSourceScale,
+            potionImage:getWidth() / 2,
+            potionImage:getHeight() / 2
+        )
+
+        for _, potion in ipairs(activePotionBurst.potions) do
+            local angle = potion.angle + activePotionBurst.timer * potionSpinSpeed
+            love.graphics.draw(
+                potionImage,
+                potion.x - cameraX,
+                potion.y - cameraY,
+                angle,
+                potionOrbitScale,
+                potionOrbitScale,
+                potionImage:getWidth() / 2,
+                potionImage:getHeight() / 2
+            )
+        end
     end
 
     if fireballEvent then
