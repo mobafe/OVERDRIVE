@@ -8,6 +8,8 @@ variables.maxHearts = 5
 variables.hearts = variables.maxHearts
 variables.totalOrbsCollected = 0
 variables.orbsCollectedThisLevel = 0
+variables.maxLevel = 11
+variables.victory = false
 -- halved the orb chores through level 11, still a lot but less bonkers.
 variables.orbsPerLevel = { 25, 50, 100, 125, 175, 225, 275, 325, 375, 425, 475 }
 
@@ -16,6 +18,7 @@ function variables.startGame()
     variables.hearts = variables.maxHearts
     variables.totalOrbsCollected = 0
     variables.orbsCollectedThisLevel = 0
+    variables.victory = false
 
     -- level one is pixel  time.... (changed it.....), fancy music incoming.
 end
@@ -49,12 +52,21 @@ function variables.getOrbsNeeded()
 end
 
 function variables.collectOrb()
+    if variables.victory then
+        return
+    end
+
     variables.totalOrbsCollected = variables.totalOrbsCollected + 1
     variables.orbsCollectedThisLevel = variables.orbsCollectedThisLevel + 1
 
     if variables.orbsCollectedThisLevel >= variables.getOrbsNeeded() then
-        variables.level = variables.level + 1
-        variables.orbsCollectedThisLevel = 0
+        if variables.level >= variables.maxLevel then
+            -- finishing level 11 is the big win, not level 12. confetti brain!
+            variables.victory = true
+        else
+            variables.level = variables.level + 1
+            variables.orbsCollectedThisLevel = 0
+        end
     end
 
     -- variables.level = 999 -- hashed out, blob got way too many levels lol.

@@ -27,6 +27,9 @@ local facingSide = 1
 local youDiedImage
 local gameOverMusic
 local gameOver = false
+local victoryImage
+local victorySound
+local gameWon = false
 
 -- stop the whole game and let the big sad screen take over.
 local function startGameOver()
@@ -37,6 +40,17 @@ local function startGameOver()
     gameOver = true
     love.audio.stop()
     gameOverMusic:play()
+end
+
+-- stop gameplay and all the other music for the victory screen. yay indeed.
+local function startVictory()
+    if gameWon then
+        return
+    end
+
+    gameWon = true
+    love.audio.stop()
+    victorySound:play()
 end
 
 -- read wasd once so walking and dashing agree on where blob is headed.
@@ -73,6 +87,8 @@ function love.load()
     youDiedImage = love.graphics.newImage("assets/youdied.png")
     gameOverMusic = love.audio.newSource("assets/Ossuary 1 - A Beginning.mp3", "stream")
     gameOverMusic:setLooping(true)
+    victoryImage = love.graphics.newImage("assets/victory.png")
+    victorySound = love.audio.newSource("assets/yay.mp3", "static")
 
     for i = 1, 6 do
         blobs[i] = love.graphics.newImage("assets/blobs" .. i .. ".png")
@@ -84,7 +100,7 @@ function love.load()
 end
 
 function love.update(dt)
-    if gameOver then
+    if gameOver or gameWon then
         return
     end
 
@@ -173,6 +189,11 @@ function love.update(dt)
 
     -- let the shiny lil guys chase blob now, this is fine probably.
     orbs.update(dt, playerX, playerY, playerSize / 2)
+    if variables.victory then
+        startVictory()
+        return
+    end
+
     -- check for the healing pickup too, it might be hiding somewhere.
     medkit.update(dt, playerX, playerY, playerSize / 2)
 
@@ -192,6 +213,20 @@ function love.update(dt)
 end
 
 function love.draw()
+    if gameWon then
+        local screenWidth, screenHeight = love.graphics.getDimensions()
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(
+            victoryImage,
+            0,
+            0,
+            0,
+            screenWidth / victoryImage:getWidth(),
+            screenHeight / victoryImage:getHeight()
+        )
+        return
+    end
+
     if gameOver then
         local screenWidth, screenHeight = love.graphics.getDimensions()
         love.graphics.setColor(1, 1, 1, 1)
@@ -252,7 +287,7 @@ function love.draw()
 end
 
 function love.keypressed(key)
-    if gameOver then
+    if gameOver or gameWon then
         return
     end
 
@@ -260,7 +295,7 @@ function love.keypressed(key)
 end
 
 function love.mousepressed(x, y, button)
-    if button ~= 1 or gameOver or not titleScreen.hasStarted() or dashCooldownTimer > 0 then
+    if button ~= 1 or gameOver or gameWon or not titleScreen.hasStarted() or dashCooldownTimer > 0 then
         return
     end
 
