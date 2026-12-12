@@ -109,3 +109,4 @@ All sound effects (`beepbeepbeeep.mp3`, `bubbles.wav`, `explosion.wav`, `explosi
 
 ### images and sprites
 Images and sprites sourced from **Google Images** and **Wikimedia Commons** (plus custom edits and sprites made in **Aseprite** for the game). Explosion animation form the the **Pyromania stock explosion library**. https://www.youtube.com/watch?v=mASZzXSNfN4
+Orange Blob image used in the victory screen, death screen, app icon and itch.io cover image from https://officialinanimations.fandom.com/wiki/Orange_Blob
