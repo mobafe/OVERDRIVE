@@ -66,7 +66,7 @@ medkits also spawn once every minute so blob has a fighting chance while things 
 
 ---
 
-##credits
+# credits
 
 **code & game design**
 
@@ -117,6 +117,8 @@ All sound effects sourced from Pixabay.
 images and sprites
 
 Images and sprites sourced from Google Images and Wikimedia Commons (plus custom edits and sprites made in Aseprite for the game).
+
+No generative AI was used to create this game.
 Explosion animation from the the Pyromania stock explosion library. (https://www.youtube.com/watch?v=mASZzXSNfN4)
 Orange Blob image used in the victory screen, death screen, app icon and itch.io cover image from https://officialinanimations.fandom.com/wiki/Orange_Blob
 Grass texture from opengameart.org https://opengameart.org/content/30-grass-textures-tilable
