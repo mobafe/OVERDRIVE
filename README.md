@@ -33,7 +33,7 @@ medkits also spawn once every minute so blob has a fighting chance while things 
 
 ## how i made it (file by file)
 
-* **`conf.lua`** — sets the window title to `"sludge"`, sets the window icon to `assets/logo.png`, and locks the window size to `1280x720`.
+* **`conf.lua`** — sets the window title to `"Sludge"`, sets the window icon to `assets/logo.png`, and locks the window size to `1280x720`.
 * **`main.lua`** — the main game loop (`love.load`, `love.update`, `love.draw`, `love.keypressed`). handles WASD movement, walking animation frames, flipping the sideways blob sprite, flashing blob red when hit, and triggering the game-over screen (`youdied.png`) when hearts hit zero.
 * **`variable_manager.lua`** — shared state box for level, hearts, orb counts, how many orbs each level needs (`25, 50, 100, 125...`), and which music track plays for each level bracket.
 * **`map.lua`** — loads `map.png`, `map_overlay.png`, `map_hitbox.png`, and `blobhitbox.png`. checks walkable pixels so blob doesn't clip through walls, checks overlay transparency so orbs/medkits don't spawn inside trees, and handles custom hitbox checks (`blobTouchesCircle`, `blobTouchesBox`, `blobTouchesRows`).
