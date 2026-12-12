@@ -66,47 +66,58 @@ medkits also spawn once every minute so blob has a fighting chance while things 
 
 ---
 
-## credits
+##credits
 
-### code & game design
-* made by me
+**code & game design**
 
-### music
-"Destiny Day" Kevin MacLeod (incompetech.com)  
-Licensed under Creative Commons: By Attribution 4.0 License  
+made by me
+
+**music**
+
+"Destiny Day" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
 
-"Pixelland" Kevin MacLeod (incompetech.com)  
-Licensed under Creative Commons: By Attribution 4.0 License  
+"Pixelland" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
 
-"Pookatori and Friends" Kevin MacLeod (incompetech.com)  
-Licensed under Creative Commons: By Attribution 4.0 License  
+"Pookatori and Friends" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
 
-"Space Fighter Loop" Kevin MacLeod (incompetech.com)  
-Licensed under Creative Commons: By Attribution 4.0 License  
+"Space Fighter Loop" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
 
-"Go Cart - Loop Mix" Kevin MacLeod (incompetech.com)  
-Licensed under Creative Commons: By Attribution 4.0 License  
+"Go Cart - Loop Mix" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
 
-"Cyborg Ninja" Kevin MacLeod (incompetech.com)  
-Licensed under Creative Commons: By Attribution 4.0 License  
+"Cyborg Ninja" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
 
-"Ropocalypse 2" Kevin MacLeod (incompetech.com)  
-Licensed under Creative Commons: By Attribution 4.0 License  
+"Ropocalypse 2" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
 
-"Ossuary 1 - A Beginning" Kevin MacLeod (incompetech.com)  
-Licensed under Creative Commons: By Attribution 4.0 License  
+"Ossuary 1 - A Beginning" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
 
-### sound effects
-All sound effects (`beepbeepbeeep.mp3`, `bubbles.wav`, `explosion.wav`, `explosion_e01.wav`, `fall.wav`, `firewhoosh.wav`, `heal.mp3`, `hit.mp3`, `launch.mp3`, `magic.mp3`, `pop.mp3`, `slice.wav`, `sludge.mp3`, `squirt.wav`, `thunder.wav`) sourced from **Pixabay**.
+"Disco con Tutti" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+http://creativecommons.org/licenses/by/4.0/​
 
-### images and sprites
-Images and sprites sourced from **Google Images** and **Wikimedia Commons** (plus custom edits and sprites made in **Aseprite** for the game). Explosion animation form the the **Pyromania stock explosion library**. https://www.youtube.com/watch?v=mASZzXSNfN4
+sound effects
+
+All sound effects sourced from Pixabay.
+
+images and sprites
+
+Images and sprites sourced from Google Images and Wikimedia Commons (plus custom edits and sprites made in Aseprite for the game).
+Explosion animation from the the Pyromania stock explosion library. (https://www.youtube.com/watch?v=mASZzXSNfN4)
 Orange Blob image used in the victory screen, death screen, app icon and itch.io cover image from https://officialinanimations.fandom.com/wiki/Orange_Blob
+Grass texture from opengameart.org https://opengameart.org/content/30-grass-textures-tilable
+SILKSCREEN font by Jason Aleksandr Kottke
