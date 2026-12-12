@@ -1,4 +1,5 @@
 local variables = require("variable_manager")
+local viewport = require("viewport")
 local levelDisplay = {}
 local levelImages = {}
 local levelQuads = {}
@@ -44,7 +45,7 @@ function levelDisplay.draw()
     local quad = levelQuads[level]
     local _, _, width = quad:getViewport()
     local drawWidth = width * levelScale
-    local screenWidth = love.graphics.getWidth()
+    local screenWidth = viewport.width
 
     -- level badge stays in the corner, camera cant yoink it away.
     love.graphics.setColor(1, 1, 1, 1)

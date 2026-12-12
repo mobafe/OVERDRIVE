@@ -1,6 +1,7 @@
 -- grab the game stats and map rules so the hazards know where to go. sneaky imports!
 local variables = require("variable_manager")
 local map = require("map")
+local viewport = require("viewport")
 local events = {}
 
 -- these are the pictures, sounds, and lil bits of state the event system remembers.
@@ -448,7 +449,7 @@ function events.potions(playerX, playerY, playerSize, cameraX, cameraY, mapWidth
 
     local potionRadius = potionImage:getWidth() * potionOrbitScale * 0.4
     local edge = potionOrbitRadius + potionRadius
-    local screenWidth, screenHeight = love.graphics.getDimensions()
+    local screenWidth, screenHeight = viewport.width, viewport.height
     local minX = math.max(edge, cameraX + edge)
     local maxX = math.min(mapWidth - edge, cameraX + screenWidth - edge)
     local minY = math.max(edge, cameraY + edge)
@@ -513,7 +514,7 @@ function events.lightning(cameraX, mapWidth, mapHeight)
         return
     end
 
-    local screenWidth = love.graphics.getWidth()
+    local screenWidth = viewport.width
     local edge = math.max(lightningWidth, lightningWarningWidth) / 2
     local fullHeight = math.max(lightningHeight, lightningWarningHeight)
     local minX = math.max(edge, cameraX + edge)
@@ -564,7 +565,7 @@ function events.bomb(playerX, playerY, playerSize, cameraX, cameraY, mapWidth, m
         return
     end
 
-    local screenWidth, screenHeight = love.graphics.getDimensions()
+    local screenWidth, screenHeight = viewport.width, viewport.height
     local edge = bombBlastRadius + 1
     local minX = math.max(edge, cameraX + edge)
     local maxX = math.min(mapWidth - edge, cameraX + screenWidth - edge)
@@ -1066,7 +1067,7 @@ end
 
 -- draw every active hazard in camera coordinates, then reset the color for later.
 function events.draw(cameraX, cameraY)
-    local screenWidth = love.graphics.getWidth()
+    local screenWidth = viewport.width
 
     -- draw the tentacle warning first, then its rising sprite.
     if activeTentacle and activeTentacle.phase == "warning" then

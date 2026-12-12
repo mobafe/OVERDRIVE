@@ -1,5 +1,6 @@
 local variables = require("variable_manager")
 local map = require("map")
+local viewport = require("viewport")
 local titleScreen = {}
 local splash
 local pressEnter
@@ -87,7 +88,7 @@ function titleScreen.hasStarted()
 end
 
 function titleScreen.draw()
-    local width, height = love.graphics.getDimensions()
+    local width, height = viewport.width, viewport.height
     local scale = math.min(width / splash:getWidth(), height / splash:getHeight()) * 0.8
     local centerX = width / 2
     local centerY = height * 0.42

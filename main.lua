@@ -7,6 +7,7 @@ local titleScreen = require("title_screen")
 local events = require("events")
 local medkit = require("medkit")
 local variables = require("variable_manager")
+local viewport = require("viewport")
 local blobs = {}
 
 local playerX = 0
@@ -30,6 +31,7 @@ local gameOver = false
 local victoryImage
 local victorySound
 local gameWon = false
+local gameCanvas
 
 -- stop the whole game and let the big sad screen take over.
 local function startGameOver()
@@ -89,6 +91,8 @@ function love.load()
     gameOverMusic:setLooping(true)
     victoryImage = love.graphics.newImage("assets/victory.png")
     victorySound = love.audio.newSource("assets/yay.mp3", "static")
+    gameCanvas = love.graphics.newCanvas(viewport.width, viewport.height)
+    gameCanvas:setFilter("nearest", "nearest")
 
     for i = 1, 6 do
         blobs[i] = love.graphics.newImage("assets/blobs" .. i .. ".png")
@@ -199,8 +203,7 @@ function love.update(dt)
 
     local width = map.getWidth()
     local height = map.getHeight()
-    local screenWidth, screenHeight = love.graphics.getDimensions()
-    camera.follow(playerX, playerY, width, height, screenWidth, screenHeight)
+    camera.follow(playerX, playerY, width, height, viewport.width, viewport.height)
     local cameraX, cameraY = camera.getPosition()
     -- both camera bits, so the bomb dont spawn in the void lol.
     events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, width, height)
@@ -212,31 +215,29 @@ function love.update(dt)
     -- i tried playerX = playerX + 9999 and blob went to space. big oaopsie.
 end
 
-function love.draw()
+local function drawGame()
     if gameWon then
-        local screenWidth, screenHeight = love.graphics.getDimensions()
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.draw(
             victoryImage,
             0,
             0,
             0,
-            screenWidth / victoryImage:getWidth(),
-            screenHeight / victoryImage:getHeight()
+            viewport.width / victoryImage:getWidth(),
+            viewport.height / victoryImage:getHeight()
         )
         return
     end
 
     if gameOver then
-        local screenWidth, screenHeight = love.graphics.getDimensions()
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.draw(
             youDiedImage,
             0,
             0,
             0,
-            screenWidth / youDiedImage:getWidth(),
-            screenHeight / youDiedImage:getHeight()
+            viewport.width / youDiedImage:getWidth(),
+            viewport.height / youDiedImage:getHeight()
         )
         return
     end
@@ -286,7 +287,32 @@ function love.draw()
     levelDisplay.draw()
 end
 
+-- draw the same 720p game view, then scale it evenly to fit the whole display.
+function love.draw()
+    love.graphics.setCanvas(gameCanvas)
+    love.graphics.clear(0, 0, 0, 1)
+    drawGame()
+    love.graphics.setCanvas()
+
+    local windowWidth, windowHeight = love.graphics.getDimensions()
+    local scale = math.min(windowWidth / viewport.width, windowHeight / viewport.height)
+    local drawWidth = viewport.width * scale
+    local drawHeight = viewport.height * scale
+    local offsetX = (windowWidth - drawWidth) / 2
+    local offsetY = (windowHeight - drawHeight) / 2
+
+    love.graphics.clear(0, 0, 0, 1)
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(gameCanvas, offsetX, offsetY, 0, scale, scale)
+end
+
 function love.keypressed(key)
+    if key == "f11" then
+        -- f11 flips fullscreen on/off, no more tiny window prison.
+        love.window.setFullscreen(not love.window.getFullscreen(), "desktop")
+        return
+    end
+
     if gameOver or gameWon then
         return
     end
