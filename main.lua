@@ -44,7 +44,7 @@ local function startGameOver()
     gameOverMusic:play()
 end
 
--- stop gameplay and all the other music for the victory screen. yay indeed.
+-- stop gameplay and swap to the victory dance track.
 local function startVictory()
     if gameWon then
         return
@@ -90,7 +90,8 @@ function love.load()
     gameOverMusic = love.audio.newSource("assets/Ossuary 1 - A Beginning.mp3", "stream")
     gameOverMusic:setLooping(true)
     victoryImage = love.graphics.newImage("assets/victory.png")
-    victorySound = love.audio.newSource("assets/yay.mp3", "static")
+    victorySound = love.audio.newSource("assets/Disco con Tutti.mp3", "stream")
+    victorySound:setLooping(true)
     gameCanvas = love.graphics.newCanvas(viewport.width, viewport.height)
     gameCanvas:setFilter("nearest", "nearest")
 
