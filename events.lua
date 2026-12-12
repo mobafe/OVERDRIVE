@@ -326,13 +326,15 @@ function events.rocket()
         return
     end
 
+    local direction = love.math.random(0, 1) == 0 and 1 or -1
     beepSound:stop()
     beepSound:play()
     activeRocket = {
         phase = "warning",
         timer = math.max(1, beepSound:getDuration()),
         y = 0,
-        x = -rocketWidth,
+        x = direction == 1 and -rocketWidth or viewport.width + rocketWidth,
+        direction = direction,
         hit = false,
     }
 
@@ -1021,7 +1023,7 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
     end
 
     -- for i = 1, 999 do flyingFireballs = flyingFireballs end -- this did nothing. shocking.
-    -- rocket waits on its warning line, flies across, and exits on the right. wheee.
+    -- rocket waits on its warning line, then zooms in from its chosen side.
     if not activeRocket then
         return
     end
@@ -1033,19 +1035,27 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
         if activeRocket.timer <= 0 then
             local minY = rocketHeight / 2
             local maxY = math.max(minY, mapHeight - rocketHeight / 2)
-            local minX = rocketWidth / 2
-            local maxX = math.max(minX, mapWidth - rocketWidth / 2)
 
             activeRocket.phase = "flying"
-            activeRocket.x = math.max(minX, math.min(maxX, cameraX - rocketWidth))
+            if activeRocket.direction == 1 then
+                activeRocket.x = cameraX - rocketWidth
+            else
+                activeRocket.x = cameraX + viewport.width + rocketWidth
+            end
             activeRocket.y = math.max(minY, math.min(maxY, playerY))
             launchSound:stop()
             launchSound:play()
-            -- start on the map, then let the rocket leave properly.
+            -- pop in just outside the view from the side we picked.
         end
     else
-        local offscreenX = mapWidth + rocketWidth / 2
-        activeRocket.x = math.min(activeRocket.x + rocketSpeed * dt, offscreenX)
+        local offscreenX
+        if activeRocket.direction == 1 then
+            offscreenX = mapWidth + rocketWidth / 2
+            activeRocket.x = math.min(activeRocket.x + rocketSpeed * dt, offscreenX)
+        else
+            offscreenX = -rocketWidth / 2
+            activeRocket.x = math.max(activeRocket.x - rocketSpeed * dt, offscreenX)
+        end
 
         if map.blobTouchesBox(playerX, playerY, playerSize, activeRocket.x, activeRocket.y, rocketWidth, rocketHeight)
             and not activeRocket.hit then
@@ -1054,7 +1064,8 @@ function events.update(dt, playerX, playerY, playerSize, cameraX, cameraY, mapWi
             damageBlob()
         end
 
-        if activeRocket.x >= offscreenX then
+        if (activeRocket.direction == 1 and activeRocket.x >= offscreenX)
+            or (activeRocket.direction == -1 and activeRocket.x <= offscreenX) then
             activeRocket = nil
         end
     end
@@ -1274,13 +1285,14 @@ function events.draw(cameraX, cameraY)
             lineImage:getHeight() / 2
         )
     elseif activeRocket then
+        local rocketAngle = activeRocket.direction == 1 and math.pi / 2 or -math.pi / 2
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.draw(
             rocketImage,
             rocketQuad,
             activeRocket.x - cameraX,
             activeRocket.y - cameraY,
-            math.pi / 2,
+            rocketAngle,
             rocketScale,
             rocketScale,
             rocketSourceWidth / 2,
