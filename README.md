@@ -108,4 +108,4 @@ http://creativecommons.org/licenses/by/4.0/
 All sound effects (`beepbeepbeeep.mp3`, `bubbles.wav`, `explosion.wav`, `explosion_e01.wav`, `fall.wav`, `firewhoosh.wav`, `heal.mp3`, `hit.mp3`, `launch.mp3`, `magic.mp3`, `pop.mp3`, `slice.wav`, `sludge.mp3`, `squirt.wav`, `thunder.wav`) sourced from **Pixabay**.
 
 ### images and sprites
-Images and sprites sourced from **Google Images** and **Wikimedia Commons** (plus custom edits and sprites made in **Aseprite** for the game).
+Images and sprites sourced from **Google Images** and **Wikimedia Commons** (plus custom edits and sprites made in **Aseprite** for the game). Explosion animation form the the **Pyromania stock explosion library**. https://www.youtube.com/watch?v=mASZzXSNfN4
